@@ -81,7 +81,7 @@ Notes about Navigate:
 
 // Master Defines
 #define MAXWIDGETSPERSCR 30
-#define MAXWIDGETENUMS 10
+#define MAXWIDGETENUMS 32
 
 template<typename T, size_t N>
 constexpr size_t ArraySize(T (&)[N]) { return N; }
