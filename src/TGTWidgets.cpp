@@ -324,10 +324,19 @@ TGTScreen::TGTScreen(Adafruit_GFX& _GFX,  uint16_t _NScrIdx) : pGFX(&_GFX), NScr
 TGTScreen::~TGTScreen() { for (uint8_t i = 0; i < WIdx; i++) { delete Widget[i]; Widget[i] = nullptr; } }
 
 void TGTScreen::ClearScreen() {
-      pGFX->fillScreen(UI_FILLSCR_COLOR);
-      pGFX->drawFastHLine(0, FONT_Y+2, TFT_WIDTH, UI_STDLINE_COLOR);
-      ScreenCleared = true;
-    }
+  for(uint8_t i=0; i<WIdx; i++) {
+    delete Widget[i];
+    Widget[i] = nullptr;
+  }
+
+  WIdx = 0;
+  LastSelectNum = 0;
+  pSelected = nullptr;
+
+  pGFX->fillScreen(UI_FILLSCR_COLOR);
+  pGFX->drawFastHLine(0, FONT_Y+2, TFT_WIDTH, UI_STDLINE_COLOR);
+  ScreenCleared = true;
+}
 
 uint16_t TGTScreen::SelectedWHandleUID() { 
       if(pSelected!=nullptr) return pSelected->WHandleUID; return WHNONE; 
