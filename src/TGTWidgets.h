@@ -212,14 +212,14 @@ TGTScreen(Adafruit_GFX& _GFX, uint16_t _NScrIdx);
     //'''''''''''''''''''''''( Get/Set )'''''''''''''''''''''''''''''''''''''''
     uint16_t NScrIdx = NSNONE;
     
-void ClearScreen();
+virtual void ClearScreen();
 virtual void DisplayScreen() { } // Screen Specific
 uint16_t SelectedWHandleUID();
 char* SelectedWchValue();
 uint16_t SelectedWValue();
-bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, int _Value);
-bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, char* _Value);
-bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, const char* _Value);
+virtual bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, int _Value);
+virtual bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, char* _Value);
+virtual bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, const char* _Value);
     //'''''''''''''''''''''''( Navigate )''''''''''''''''''''''''''''''''''''''
 virtual uint8_t Navigate(uint8_t _Button) { return _Button; } // Screen Specific
 uint8_t OnScreenNavigate(uint8_t _Button);
