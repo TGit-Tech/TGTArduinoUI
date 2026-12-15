@@ -16,7 +16,7 @@
 //#define BUZZER
 //#####################################################################################################
 namespace ButtonISR {
-  unsigned long Debounce = 150;                   // Debounce button milliseconds
+  unsigned long Debounce = 100;                   // Debounce button milliseconds
   volatile uint8_t ButtonBuffer = NAVKEYNONE;            // Store last button pressed for processing
   volatile uint8_t Current_Button = NAVKEYNONE;          // Stores last ISR Button
   volatile unsigned long Button_Press_Time = 0;   // Tracks if button is held-down
