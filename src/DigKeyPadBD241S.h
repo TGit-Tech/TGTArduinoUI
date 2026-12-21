@@ -3,7 +3,7 @@
  * @brief   Digital Keypad Button Capture using Arduino Interrupts.
  * @authors<pre>
  *  TGit-Tech           06/2023     Original
- *	TGit-Tech			11/2023		Display Backlight Setup and PinMode in Constructor
+ *	TGit-Tech			      11/2023		  PinMode INPUT_PULLUP in Constructor
  *  </pre>
  * @todo
  *************************************************************************************************/
@@ -11,7 +11,7 @@
 
 #include <Arduino.h>
 #include <TGTDB.h>
-#include <TGT6KeypadDefs.h>
+#include "TGT6KeypadDefs.h"
 
 //#define BUZZER
 //#####################################################################################################
@@ -66,13 +66,13 @@ namespace ButtonISR {
 	  else if ((PINB&0b11110000)==0b11010000) { Current_Button = NAVKEYUP; }
 	  //Serial.print("Current_Button=");//Serial.println(Current_Button,HEX);
 	  //Serial.println(PINB&0b11110000,BIN);
-	  //KEY  PIN            BIT  SHOULD-BE     IS
-	  //ST = D12 = PORT_PINB_6 = 1011_0000	0011_0000  [7] is LOW, should be HIGH  1011-0000
-	  //OK = D13 = PORT PINB_7 = 0111_0000	0011_0000  0111-0000 0111-0000
-	  //RT = D10 = PORT PINB_4 = 1110_0000	0110_0000  [7] is LOW, should be HIGH  1110_0000 0110-0000
-	  //UP = D11 = PORT PINB_5 = 1101_0000    0101_0000  [7] is LOW, should be HIGH  1101_0000 0101-0000 0101-0000
-	  //DW = D3 = INT5
-	  //LT = D2 = INT4
+    // KEY  PIN   PORT BIT   PRESSED       IDLE
+    // ST   D12   PINB_6     1011_0000     1111_0000
+    // GT   D13   PINB_7     0111_0000     1111_0000
+    // RT   D10   PINB_4     1110_0000     1111_0000
+    // UP   D11   PINB_5     1101_0000     1111_0000
+    // DW   D3    INT5
+    // LT   D2    INT4
 	  ButtonBuffer = Current_Button;
 	  sei();
   }
@@ -88,12 +88,12 @@ class KeyPad {
     KeyPad(unsigned long _ButtonDebounce_ms = 150, unsigned long _HoldRepeat = 2000, uint8_t _BuzzerPin = 0xFF) {
 		  DBINFO(("KeyPad::KeyPad DIGITAL\n"))
 		
-		  pinMode(2, INPUT_PULLUP);
-		  pinMode(3, INPUT_PULLUP);
-		  pinMode(10, INPUT_PULLUP); //PB4
-		  pinMode(11, INPUT_PULLUP);  //PB5
-		  pinMode(12, INPUT_PULLUP);  //PB6
-		  pinMode(13, INPUT_PULLUP);  //PB7
+		  pinMode(2,  INPUT_PULLUP);  //LEFT  - INT4  - D2
+		  pinMode(3,  INPUT_PULLUP);  //DOWN  - INT5  - D3
+		  pinMode(10, INPUT_PULLUP);  //RIGHT - PB4   - D10
+		  pinMode(11, INPUT_PULLUP);  //UP    - PB5   - D11
+		  pinMode(12, INPUT_PULLUP);  //SET   - PB6   - D12
+		  pinMode(13, INPUT_PULLUP);  //GET   - PB7   - D13
 		
 		  ButtonISR::Debounce = _ButtonDebounce_ms;
 		  Hold_Repeat = _HoldRepeat;

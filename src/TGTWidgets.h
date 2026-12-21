@@ -1,16 +1,11 @@
-/*
-Notes about Navigate:
-- Button Presses should go as far as they can un-touched (i.e. Down to the Widget)
-- if Key preforms Widget Event then return NAVKEYNONE or a Specific Event Driver.
-- else the Key will return to OnScreen for OnScreen Events.
-- therefore; Returned key presses can be used by upper-level navigation.
-- Note: The general flow will be processed events will return immediately while unused keys drop to a main Return.
-- In this way the KEY in incepted by the object looking-for/using it.
-*/
+/******************************************************************************************************************/ /**
+ * @file    TGTWidgets.h
+ * @brief   AdaFruit UI display widgets and TGTScreen container with button navigation.
+ *********************************************************************************************************************/
 #pragma once
 
 #include <Adafruit_ST7735.h>
-#include <TGT6KeypadDefs.h>
+#include "TGT6KeypadDefs.h"
 
 // TGTWidgets configuration (formerly TGTWidgetsConfig.h)
 // 1.8in ST7735S TFT is 128x160
@@ -27,7 +22,8 @@ Notes about Navigate:
 // Multi-Use Widget Handles
 #define WHNONE          0xFFFF  // Reserved. Used in UIBase.h
 
-// Color Scheme
+///@defgroup COLORSCHEME Color Scheme
+///@{
 #define UI_FILLSCR_COLOR        ST77XX_BLACK
 #define UI_SELCHAR_COLOR        ST77XX_BLUE
 #define UI_STDCHAR_COLOR        ST77XX_WHITE
@@ -39,8 +35,8 @@ Notes about Navigate:
 #define UIKB_SELCHAR_COLOR      ST77XX_BLUE
 #define UIKB_STDCHAR_COLOR      ST77XX_WHITE
 #define GFXYELLOW 0xFFDE
- /*
- // Some ready-made 16-bit ('565') color settings:
+///@}
+ /* Ada Library ready-made 16-bit ('565') color settings:
  #define ST77XX_BLACK 0x0000
  #define ST77XX_WHITE 0xFFFF
  #define ST77XX_RED 0xF800
@@ -67,179 +63,189 @@ Notes about Navigate:
 #define CHARSPERROW     (TFT_WIDTH / FONT_X)
 
 // WNumVal DataTypes
+#define TTYPEMSK  0b00011000  // Bits 4–3
 #define TBYTE     0b00000000  // Byte             0bxxx0 0xxx
 #define TUINT     0b00001000  // Unsigned integer 0bxxx0 1xxx
 #define TSINT     0b00010000  // Signed integer   0bxxx1 0xxx
+
+#define TBASEMSK  0b00100000  // Bit 5
 #define THEX      0b00100000  // Hexadecimal      0bxx1x xxxx
 #define TDEC      0b00000000  // Decimal          0bxx0x xxxx
+
+#define TSETMSK   0b11000000  // Bits 7–6
 #define TNOSET    0b00000000  // Not settable     0b00xx xxxx
 #define TSET      0b01000000  // Settable         0b01xx xxxx
 #define TSETPD    0b11000000  // Settable, per digit 0b11xx xxxx
-#define TSETMSK   0b11000000  // Bits 7–6
-#define TBASEMSK  0b00100000  // Bit 5
-#define TTYPEMSK  0b00011000  // Bits 4–3
 
 // Master Defines
-#define MAXWIDGETSPERSCR 30
-#define MAXWIDGETENUMS 32
+#define MAXWIDGETSPERSCR  30
+#define MAXWIDGETENUMS    32
 
+#define BITFLAGNONE64     64
+#define SINTNONE0X8000    0x8000
+#define BNONE             0xFF
 template<typename T, size_t N>
 constexpr size_t ArraySize(T (&)[N]) { return N; }
 
 extern const uint16_t MultiplierDEC[4];
 extern const uint16_t MultiplierHEX[4];
-//--------------------------------------------------------------------------------------------------------------------------------
+
+///@class   TGTWidget
+///@brief   Base Class for all Widgets.
+///@details
+/// Notes about Navigate:
+/// - Button Presses should go as far as they can un-touched (i.e. Down to the Widget)
+/// - if Key preforms Widget Event then return NAVKEYNONE or a Specific Event Driver.
+/// - else the Key will return to OnScreen for OnScreen Events.
+/// - therefore; Returned key presses can be used by upper-level navigation.
+/// - Note: The general flow will be processed events will return immediately while unused keys drop to a main Return.
+/// - In this way the KEY is consumed by the object looking-for/using it.
 class TGTWidget {
 public:
-TGTWidget(byte _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, bool _Settable, uint16_t _WHandleUID);
+  TGTWidget(byte _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, bool _Settable, uint16_t _WHandleUID);
   virtual ~TGTWidget() = default;
-  //'''''''''''''''''''''''( Get/Set )'''''''''''''''''''''''''''''''''''''''
-  uint8_t SelectNum;
-  uint16_t WHandleUID = 0xFFFF;
-  // getters
-virtual int Value();
-virtual bool Value(int _Value);
-virtual char* chValue();
-  // setters
-virtual bool chValue(char* _Value);        // Read/write
-virtual bool chValue(const char* _Value); // Read only
-virtual bool AddEnum(int _Value, const __FlashStringHelper* _Label);
-virtual bool AddEnum(int _iVal, const char* _Label);
-virtual bool DelEnums();
-bool Selected();
-void Selected(bool _Selected);
 
-virtual void Display();  
-virtual uint8_t WidgetNavigate(uint8_t _Button);
+  uint8_t       SelectNum;
+  uint16_t      WHandleUID = 0xFFFF;
+
+  virtual int   Value();                      ///< get Widgets value
+  virtual bool  Value(int _Value);            ///< set Widgets value
+  virtual char* chValue();                    ///< get char* of chValue
+  virtual bool  chValue(char* _Value);        ///< set char* of chValue
+  virtual bool  chValue(const char* _Value);  ///< set const char* of chValue i.e. for Read only
+  virtual bool  AddEnum(int _Value, const __FlashStringHelper* _Label); ///< WNewEnum 
+  virtual bool  AddEnum(int _iVal, const char* _Label);                 ///< WNewEnum
+  virtual bool  DelEnums();                                             ///< WNewEnum
+  bool          Selected();                   ///< returns is Widget currently selected
+  void          Selected(bool _Selected);     ///< set the Widget as currently selected
+
+  virtual void    Display();  
+  virtual uint8_t WidgetNavigate(uint8_t _Button);
   
 protected:
   Adafruit_GFX* GFX = nullptr;
-  uint8_t PosX, PosY;
-  bool Settable = false;
-  bool bSelected = false;
-  byte EditPos=0;
-  bool EditMode = false;
+  uint8_t       PosX, PosY, EditPos=0;
+  bool          Settable = false, EditMode = false, bSelected = false;
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 class WFLabel : public TGTWidget {
 public:
-WFLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID = WHNONE );
+  WFLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID = WHNONE );
 
-void Display() override;
-  // No Set Mode so Button just returns from TGTWidget
+  void Display() override;
+  // WidgetNavigate() No Set Mode so Button just returns from TGTWidget
+
 private:
   const __FlashStringHelper* Label;
-
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 class WChLabel : public TGTWidget {
 public:
-WChLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY,
-           int _charSize, const char* _Label, uint16_t _WHandleUID = WHNONE);
-~WChLabel() override;
-
-void Display() override;
-  // No Set Mode so Button just returns from TGTWidget
+  WChLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, int _charSize, const char* _Label, uint16_t _WHandleUID = WHNONE);
+  ~WChLabel() override;
+  
+  void Display() override; 
+  // WidgetNavigate() No Set Mode so Button just returns from TGTWidget
+  
 private:
   char* Label = nullptr;
   int charSize;
 };
 //--------------------------------------------------------------------------------------------------------------------------------
+// In EditMode GET button toggles character sets, Up/Down incr/decr character within the set
+// Set 1	0x20–0x3A	Space through ':'   e.g. |sp|!|"|#|$|%|&|'|(|)|*|+|,|-|.|/|0|1|2|3|4|5|6|7|8|9|:|
+// Set 2	0x40–0x5A	@ through Z         e.g.  |@|A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z|
+// Set 3	0x60–0x7A	` through z         e.g.  |`|a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z|
 class WCharVal : public TGTWidget {
-  public:
-WCharVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
-  //'''''''''''''''''''''''( Get/Set )'''''''''''''''''''''''''''''''''''''''
-bool chValue(char* _Value) override;
-bool chValue(const char* _Value) override;
-char* chValue() override;
-  //'''''''''''''''''''''''( Display )'''''''''''''''''''''''''''''''''''''''
-void Display() override;
-  //'''''''''''''''''''''''( Navigate )''''''''''''''''''''''''''''''''''''''
-uint8_t WidgetNavigate(uint8_t _Button) override;
-  protected:
-    char* Valchar = nullptr;
-    int charSize;
+public:
+  WCharVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
+  bool    chValue(char* _Value) override;
+  bool    chValue(const char* _Value) override;
+  char*   chValue() override;
+  void    Display() override;
+  uint8_t WidgetNavigate(uint8_t _Button) override;
+protected:
+  char* Valchar = nullptr;
+  int   charSize;
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 class WNumVal : public TGTWidget {
-  public:
-WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY,
-      uint8_t _VDataType, uint16_t _WHandleUID = WHNONE, uint16_t _Vmin=0, uint16_t _Vmax=0xFFFF);
-    //'''''''''''''''''''''''( Get/Set )'''''''''''''''''''''''''''''''''''''''
-int Value() override;
-bool Value(int _Value) override;
-    //'''''''''''''''''''''''( Display )'''''''''''''''''''''''''''''''''''''''
-void Display() override;
-    //'''''''''''''''''''''''( Navigate )''''''''''''''''''''''''''''''''''''''
-uint8_t WidgetNavigate(uint8_t _Button) override;
-  private:
-    byte VDataType;
-    uint16_t uiValue = 0, Vmin = 0x0000, Vmax = 0xFFFF;
-    bool PerDigit = true;
-    byte VBase;
-    byte maxDigits = 0;
+public:
+  WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID=WHNONE);
+  WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, uint64_t _bitFlags);
+  WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng);
+  int     Value() override;
+  bool    Value(int _Value) override;
+  void    Display() override;
+  uint8_t WidgetNavigate(uint8_t _Button) override;
+
+private:
+  uint8_t   VDataType, VBase, maxDigits=BNONE;
+  uint16_t  uiValue = 0;
+  uint64_t  bitFlags = 0xFFFFFFFFFFFFFFFF;
+  bool      PerDigit = true, bitFlagsSet = false;
+  const __FlashStringHelper* Rng = nullptr;
+  // Range Check Functions
+  int16_t ReadRngNum(PGM_P &Rng, uint8_t Base);
+  int16_t NextValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
+  int16_t PrevValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
+  bool    IsValidRng  (int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
+  uint8_t MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base);
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 class WEnumVal : public TGTWidget {
 public:
 WEnumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
 ~WEnumVal();
-  //'''''''''''''''''''''''( Get/Set )'''''''''''''''''''''''''''''''''''''''
-bool AddEnum(int _iVal, const __FlashStringHelper* _Label ) override;
-bool AddEnum(int _iVal, const char* _Label ) override;
-bool DelEnums() override;
-int Value() override;
-bool Value(int _Value) override;
-  //'''''''''''''''''''''''( Display )'''''''''''''''''''''''''''''''''''''''  
-void Display() override;
-  //'''''''''''''''''''''''( Navigate )''''''''''''''''''''''''''''''''''''''
+
+bool    AddEnum(int _iVal, const __FlashStringHelper* _Label ) override;
+bool    AddEnum(int _iVal, const char* _Label ) override;
+bool    DelEnums() override;
+int     Value() override;
+bool    Value(int _Value) override;
+void    Display() override;
 uint8_t WidgetNavigate(uint8_t _Button) override; 
+
+int16_t NextValInRng(int16_t currVal, const char* Rng);
 
 private:
   const __FlashStringHelper* EnumLbls[MAXWIDGETENUMS] = {0};
   const char* chEnumLbls[MAXWIDGETENUMS] = {0};
-  int EnumVal[MAXWIDGETENUMS];
-  byte EnumIdx = 0;
-  int iEVal = 0;
-  byte MaxChars = 2;
-  bool bEValFound = false;
+  int         EnumVal[MAXWIDGETENUMS];
+  uint8_t EnumIdx = 0, MaxChars = 2;
+  int     iEVal = 0;
+  bool    bEValFound = false;
 };
 //-----------------------------------------------------------------------------------------------------------------------------------------
 class TGTScreen {
 public:
 TGTScreen(Adafruit_GFX& _GFX, uint16_t _NScrIdx);
 ~TGTScreen();
-    //'''''''''''''''''''''''( Get/Set )'''''''''''''''''''''''''''''''''''''''
-    uint16_t NScrIdx = NSNONE;
+
+uint16_t NScrIdx = NSNONE;
     
-virtual void ClearScreen();
-virtual void DisplayScreen() { } // Screen Specific
-uint16_t SelectedWHandleUID();
-char* SelectedWchValue();
-uint16_t SelectedWValue();
-virtual bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, int _Value);
-virtual bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, char* _Value);
-virtual bool gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, const char* _Value);
-    //'''''''''''''''''''''''( Navigate )''''''''''''''''''''''''''''''''''''''
+virtual void  ClearScreen();
+virtual void  DisplayScreen() { } // Screen Specific
+uint16_t      SelectedWHandleUID();
+char*         SelectedWchValue();
+uint16_t      SelectedWValue();
+virtual bool  gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, int _Value);
+virtual bool  gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, char* _Value);
+virtual bool  gotValue(uint16_t _NScrIdx, uint16_t _WHandleUID, const char* _Value);
+
 virtual uint8_t Navigate(uint8_t _Button) { return _Button; } // Screen Specific
-uint8_t OnScreenNavigate(uint8_t _Button);
-    //'''''''''''''''''''''''''''''''''( Add Widgets )''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''
-bool NewWFLabel(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY,
-                    const __FlashStringHelper* _Label,
-                    uint16_t _WHandleUID = WHNONE);
-bool NewWChLabel(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY,
-                     int _charSize, char* _Label, 
-                     uint16_t _WHandleUID = WHNONE); 
-bool NewWNumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY,
-                    uint8_t _VDataType, uint16_t _WHandleUID = WHNONE,
-                    uint16_t _Vmin=0, uint16_t _Vmax=0xFFFF, 
-                    const uint16_t* _Omit = nullptr, uint8_t _OmitSize = 0);
-bool NewWCharVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY,
-                     int _charSize, bool _Settable = false,
-                     uint16_t _WHandleUID = WHNONE);    
-bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY,
-                     bool _Settable = false, 
-                     uint16_t _WHandleUID = WHNONE);
+uint8_t         OnScreenNavigate(uint8_t _Button);
+
+bool NewWFLabel (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID = WHNONE);
+bool NewWChLabel(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, int _charSize, char* _Label, uint16_t _WHandleUID = WHNONE); 
+
+bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID=WHNONE);
+bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, uint64_t _bitFlags);
+bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng);
+
+bool NewWCharVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);    
+bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
+
 bool AddEnum(uint16_t _WHandleUID, int _iVal, const __FlashStringHelper* _Label);
 bool AddEnum(uint16_t _WHandleUID, int _iVal, const char* _Label);
 bool DelEnums(uint16_t _WHandleUID);
