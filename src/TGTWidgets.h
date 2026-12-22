@@ -34,7 +34,7 @@
 #define UIKB_STDNAMECHAR_COLOR  ST77XX_WHITE
 #define UIKB_SELCHAR_COLOR      ST77XX_BLUE
 #define UIKB_STDCHAR_COLOR      ST77XX_WHITE
-#define GFXYELLOW 0xFFDE
+#define GFXYELLOW               0xFFDE
 ///@}
  /* Ada Library ready-made 16-bit ('565') color settings:
  #define ST77XX_BLACK 0x0000
@@ -205,8 +205,6 @@ int     Value() override;
 bool    Value(int _Value) override;
 void    Display() override;
 uint8_t WidgetNavigate(uint8_t _Button) override; 
-
-int16_t NextValInRng(int16_t currVal, const char* Rng);
 
 private:
   const __FlashStringHelper* EnumLbls[MAXWIDGETENUMS] = {0};

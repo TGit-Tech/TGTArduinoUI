@@ -123,9 +123,10 @@ WNumVal::WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t 
   maxDigits = MaxDigitsInRng(Rng, VBase);
 }
 WNumVal::WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, uint64_t _bitFlags)
-:WNumVal(_SelectNum, _GFX, _PosX, _PosY, _VDataType, _WHandleUID) { 
+:WNumVal(_SelectNum, _GFX, _PosX, _PosY, (_VDataType & ~0b10000000), _WHandleUID) { 
+  //(_VDataType & ~0b10000000) TSET support only, no TSETPD with bitFlags
   bitFlags = _bitFlags; bitFlagsSet = true;
-  maxDigits = 2;
+  maxDigits = 2; uiValue = BITFLAGNONE64;
 }
 WNumVal::WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng)
 :WNumVal(_SelectNum, _GFX, _PosX, _PosY, _VDataType, _WHandleUID) {
@@ -139,13 +140,12 @@ int WNumVal::Value() { return (int16_t)uiValue; }
 
 bool WNumVal::Value(int _Value) {
   if (EditMode) return false;
+  if (bitFlagsSet && (_Value < 0 || _Value >= 64 || !bitRead(bitFlags, _Value))) return false;
+  if (!bitFlagsSet && !IsValidRng((int16_t)_Value, Rng, VBase)) return false;
   if (_Value == uiValue) return true;
-  bool bReturn = IsValidRng((int16_t)_Value, Rng, VBase);
-  if (bReturn) {
-    uiValue = (uint16_t)_Value;
-    Display();
-  }
-  return bReturn;
+  uiValue = (uint16_t)_Value;
+  Display();
+  return true;
 }
 
 void WNumVal::Display() {
@@ -172,7 +172,8 @@ void WNumVal::Display() {
     uint16_t TmpValue = uiValue; uint8_t Digits = 1;
     while((TmpValue /= VBase) > 0) Digits++;
     while(Digits++ < maxDigits) GFX->print('0');
-    GFX->print(uiValue, VBase);
+    if(bitFlagsSet && uiValue>BITFLAGNONE64-1){ uiValue=BITFLAGNONE64; GFX->print("NA"); }
+    else                                      { GFX->print(uiValue, VBase); }
   }
 }
 
@@ -194,7 +195,12 @@ uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
       if(EditPos>0) { EditPos--; Display(); return NAVKEYNONE; } 
     }
     if(_Button==NAVKEYUP) {
-      if(PerDigit) {
+      if(bitFlagsSet) {
+        bool Found = false;
+        for(int i=uiValue+1; i<64; i++) { if(bitRead(bitFlags,i)) { uiValue=i; Found=true; break; } }
+        if(!Found) { for(int i=0; i<64; i++) { if(bitRead(bitFlags,i)) { uiValue=i; Found=true; break; } } }
+        if(!Found) uiValue = BITFLAGNONE64;
+      } else if(PerDigit) {
         if(VDataType==TSINT && VBase==DEC && EditPos==maxDigits-1) {
           uiValue = (uint16_t)(-(int16_t)uiValue);
         } else {
@@ -207,7 +213,12 @@ uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
       Display(); return NAVKEYNONE;
     }
     if(_Button==NAVKEYDOWN) {
-      if(PerDigit) {
+      if(bitFlagsSet) {
+        bool Found = false;
+        for(int i=uiValue-1; i>=0; i--) { if(bitRead(bitFlags,i)) { uiValue=i; Found=true; break; } }
+        if(!Found) { for(int i=63; i>=0; i--) { if(bitRead(bitFlags,i)) { uiValue=i; Found=true; break; } } }
+        if(!Found) uiValue=BITFLAGNONE64;
+      } else if(PerDigit) {
         if(VDataType==TSINT && VBase==DEC && EditPos==maxDigits-1) {
           uiValue = (uint16_t)(-(int16_t)uiValue);
         } else {
@@ -222,6 +233,7 @@ uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
   }
   return _Button;
 }
+
 // Rng Parser Functions
 int16_t WNumVal::ReadRngNum(PGM_P &Rng, uint8_t Base) {
   int16_t Val = 0; int8_t Sign = 1; uint8_t Digit; char c;
@@ -240,6 +252,7 @@ int16_t WNumVal::ReadRngNum(PGM_P &Rng, uint8_t Base) {
   }
   return Base == HEX ? (int16_t)(uint16_t)Val : Val * Sign;
 }
+
 uint8_t WNumVal::MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; uint8_t Digits = 0, MaxDigits = 0; char c;
 
@@ -250,6 +263,7 @@ uint8_t WNumVal::MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base) {
   if (Digits > MaxDigits) MaxDigits = Digits;
   return MaxDigits + (VDataType==TSINT && Base==DEC ? 1 : 0);
 }
+
 int16_t WNumVal::NextValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; int16_t Min, Max, LastMax = INT16_MIN;
 
@@ -269,6 +283,7 @@ int16_t WNumVal::NextValInRng(int16_t currVal, const __FlashStringHelper* _Rng, 
   }
   return LastMax;
 }
+
 int16_t WNumVal::PrevValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; int16_t Min, Max, LastMax = INT16_MIN;
 
@@ -292,6 +307,7 @@ int16_t WNumVal::PrevValInRng(int16_t currVal, const __FlashStringHelper* _Rng, 
   }
   return LastMax;
 }
+
 bool WNumVal::IsValidRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; int16_t Min, Max;
   while (pgm_read_byte(Rng)) {
