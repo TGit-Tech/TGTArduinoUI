@@ -30,7 +30,7 @@ Any Widget that needs outside value updates/set needs a Widget-Handler Unique-ID
 // Class KeyPad, uses hard-coded interupts; thus hard-coded assigned Pins
 // All Button-Keys are INPUT_PULLUP,ActiveLOW pulled-up in Constructor on D2=Left, D3=Down, D10=Right, D11=Up, D12=Set, D13=Get (D13 needs 2.2Kohm Pull-Up due to onboard LED)
 
-#include <TGTWidgets.h>
+#include "TGTWidgets.h"
 
 // Debug defines for TGTDB
 #define DB_ERROR  1
@@ -55,6 +55,7 @@ Any Widget that needs outside value updates/set needs a Widget-Handler Unique-ID
 #define WHRFADDR        0xDA06
 #define WHRFFREQ        0xDA07
 #define WHSIGNED        0xDA08
+#define WHFLAGS         0xDA09
 
 #define NAMECHARARR     10
 char chName[NAMECHARARR] = "new";
@@ -64,6 +65,8 @@ KeyPad*         ButtonCapture = nullptr;                    // Keypad Button Cap
 TGTScreen*      OnScreen = nullptr;
 uint8_t NavKey = 0;
 Adafruit_GFX& GFX = oDSP;                         // Base class pointer
+uint64_t bitFlagLimit = 0x0000FFFFFFFCFFFF;
+//uint64_t bitFlagLimit = 0;
 
 void setup() {
   Serial.begin(115200);
@@ -75,7 +78,7 @@ void setup() {
   GFX.setRotation(2);                                 // Tode HW TFT pins sit at bottom (upside-down)
   GFX.setFont(&OneSlot9pt7b);                         // Set the Text Font; it's pxSize is #defined in TGTWidgets.h
 
-  OnScreen = new TGTScreen(GFX,SCRHANDLE_TESTMENU);   // Test only uses one screen but application would del and new for each screen view
+  OnScreen = new TGTScreen(GFX,SCRHANDLE_TESTMENU);
 
   //(0=NotSelectable)Slct#,      Column,          Row,  FLabel/DataType, [WH]Widget-Handler/Access#
   OnScreen->NewWFLabel  (1,TFT_COL_X(0), TFT_ROW_Y(0), F("Test Menu"),WHTITLE);
@@ -88,7 +91,17 @@ void setup() {
   OnScreen->NewWNumVal  (3,TFT_COL_X(7), TFT_ROW_Y(2), TBYTE+THEX+TSETPD, WHSECNET); //DataTypes TBYTE,TUINT,TSINT + THEX,TDEC + Settable? TSETPD(Per-Digit),TSET(inc/dec)
   
   OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(3), F("Radio:"));
-  OnScreen->NewWEnumVal (0,TFT_COL_X(6), TFT_ROW_Y(3), false, WHRADIOID); // Settable = false (i.e. Read Only), Use AddEnum() to load it
+  
+  uint8_t RadioID = OnScreen->NewEnumListF();
+  OnScreen->NewWEnumVal (0,TFT_COL_X(6), TFT_ROW_Y(3), RadioID, false, WHRADIOID); // Settable = false (i.e. Read Only), Use AddEnum() to load it
+  OnScreen->AddEnum(RadioID,0,F("NOTGOT"));       // Add Enums
+  OnScreen->AddEnum(RadioID,1,F("UNKNOWN"));
+  OnScreen->AddEnum(RadioID,2,F("E22400T30D"));
+  OnScreen->AddEnum(RadioID,3,F("E22400T33D"));
+  OnScreen->AddEnum(RadioID,4,F("E22900T30D"));
+  OnScreen->AddEnum(RadioID,5,F("E32433T20D"));
+  OnScreen->AddEnum(RadioID,6,F("E32433T30D"));
+  OnScreen->AddEnum(RadioID,7,F("E220400T30D"));
 
   OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(4), F("NetID:"));
   OnScreen->NewWNumVal  (4,TFT_COL_X(6), TFT_ROW_Y(4), TUINT+THEX+TSETPD, WHNETID); // Value Range TUINT+THEX is 0x0000-0xFFFF(the default)
@@ -102,14 +115,10 @@ void setup() {
   OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(7), F("Signed:"));
   OnScreen->NewWNumVal  (7,TFT_COL_X(7), TFT_ROW_Y(7), TSINT+TDEC+TSETPD, WHSIGNED,F("-50:930")); // Value Range TSINT+TDEC is -50 to +930
 
-  OnScreen->AddEnum(WHRADIOID,0,F("NOTGOT"));       // Add Enums to Widget Handler WHRADIOID
-  OnScreen->AddEnum(WHRADIOID,1,F("UNKNOWN"));
-  OnScreen->AddEnum(WHRADIOID,2,F("E22400T30D"));
-  OnScreen->AddEnum(WHRADIOID,3,F("E22400T33D"));
-  OnScreen->AddEnum(WHRADIOID,4,F("E22900T30D"));
-  OnScreen->AddEnum(WHRADIOID,5,F("E32433T20D"));
-  OnScreen->AddEnum(WHRADIOID,6,F("E32433T30D"));
-  OnScreen->AddEnum(WHRADIOID,7,F("E220400T30D"));
+  OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(8), F("Flags:"));
+  OnScreen->NewWNumVal  (8,TFT_COL_X(7), TFT_ROW_Y(8), TBYTE+TDEC+TSETPD, WHFLAGS, bitFlagLimit); // Value Range 0-15 & 18-47 0x0000FFFFFFFCFFFF
+
+
 
   OnScreen->gotValue(SCRHANDLE_TESTMENU, WHRADIOID, 4); // Assign a Value to WHRADIOID
 

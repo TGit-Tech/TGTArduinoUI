@@ -1,5 +1,5 @@
 #include "TGTWidgets.h"
-#include <TGTDB.h>
+#include "TGTDB.h"
 #include <string.h>
 
 const uint16_t MultiplierDEC[4] = {1, 10, 100, 1000};
@@ -12,10 +12,7 @@ int     TGTWidget::Value()                          { return 0; }
 bool    TGTWidget::Value(int _Value)                { return false; }
 char*   TGTWidget::chValue()                        { return nullptr; }
 bool    TGTWidget::chValue(char* _Value)            { return false; }
-bool    TGTWidget::chValue(const char* _Value)      { return false; }
-bool    TGTWidget::AddEnum(int _Value,  const __FlashStringHelper* _Label)  { return false; }
-bool    TGTWidget::AddEnum(int _iVal, const char* _Label)                   { return false; }
-bool    TGTWidget::DelEnums()                       { return false; } 
+bool    TGTWidget::chValue(const char* _Value)      { return false; } 
 bool    TGTWidget::Selected()                       { return bSelected; }
 void    TGTWidget::Selected(bool _Selected)         { if (_Selected != bSelected) {bSelected = _Selected;Display();} }
 void    TGTWidget::Display()                        {  }
@@ -328,97 +325,163 @@ bool WNumVal::IsValidRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8
   return false;
 }
 //---------------------------------------------------------------------------------------------------------------------
-WEnumVal::WEnumVal(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY,  bool _Settable,  uint16_t _WHandleUID)
-: TGTWidget(_SelectNum, _GFX, _PosX, _PosY, _Settable, _WHandleUID) { }
-WEnumVal::~WEnumVal() { DelEnums();}
+WEnumVal::WEnumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, EnumListChar* _pEnumChar, EnumListF* _pEnumF, bool _Settable, uint16_t _WHandleUID)
+: TGTWidget(_SelectNum, _GFX, _PosX, _PosY, _Settable, _WHandleUID) {
+  pEnumChar = _pEnumChar;
+  pEnumF = _pEnumF;
+}
 
-bool WEnumVal::AddEnum(int _iVal,  const __FlashStringHelper* _Label ) {
-    if(EnumIdx>=MAXWIDGETENUMS) { return false; } // Array Guard
-    if(_Label==nullptr) return false;
-    byte Len = strlen_P((PGM_P)_Label);
-    if(Len > MaxChars) MaxChars = Len;
-    EnumVal[EnumIdx] = _iVal;
-    EnumLbls[EnumIdx] = _Label;
-    EnumIdx++; Display();
-    return true;
+int WEnumVal::Value() {
+  if (pEnumChar) return pEnumChar->iVal(EnumIdx);
+  if (pEnumF)    return pEnumF->iVal(EnumIdx);
+  return BNONE;
+}
+bool WEnumVal::Value(int _Value) {
+  if (EditMode) return false;
+  for (uint8_t i = 0; i < MAXENUMS; i++) {
+    if(pEnumChar && pEnumChar->Label(i)) {
+      if (pEnumChar->iVal(i) == _Value) { if (EnumIdx == i) return true; EnumIdx = i; Display(); return true; }
+    } else if(pEnumF && pEnumF->Label(i)) {
+      if (pEnumF->iVal(i) == _Value) { if (EnumIdx == i) return true; EnumIdx = i; Display(); return true; }
+    } else { break; }
   }
-bool WEnumVal::AddEnum(int _iVal, const char* _Label ) {
-    if(EnumIdx>=MAXWIDGETENUMS) { return false; } // Array Guard
-    if(_Label==nullptr) return false;
-    byte Len = strlen(_Label);
-    if(Len > MaxChars) MaxChars = Len;
-    char* p = new char[Len + 1];
-    strcpy(p, _Label);
-    chEnumLbls[EnumIdx] = p;
-    EnumVal[EnumIdx] = _iVal;
-    EnumIdx++; Display();
-    return true;    
-}
-bool WEnumVal::DelEnums() {
-  for (byte i = 0; i < EnumIdx; i++) { delete[] chEnumLbls[i]; chEnumLbls[i] = nullptr; EnumLbls[i] = nullptr; }
-  EnumIdx = 0; iEVal = 0; MaxChars = 2;
-  return true;
-}
-int WEnumVal::Value() { return iEVal; }
-bool WEnumVal::Value(int _Value) { 
-  if(EditMode) return false;
-  if(_Value==iEVal) return true;
-  iEVal = _Value;
-  GFX->setCursor(PosX, PosY);
-  Display();
-  return true; 
+  EnumIdx = BNONE; Display(); return false;
 }
 
 void WEnumVal::Display() {
-  GFX->fillRect(PosX, PosY-FONT_Y+4, FONT_X*MaxChars, FONT_Y-2, (EditMode) ? ST77XX_YELLOW : UI_FILLSCR_COLOR);
-  GFX->setCursor(PosX, PosY);
+  uint8_t MaxChars = 2;
 
-  if(EditMode) { GFX->setTextColor(ST77XX_BLACK); }
-  else if(bSelected) { GFX->setTextColor(UI_SELCHAR_COLOR); }
-  else { GFX->setTextColor(UI_STDCHAR_COLOR); }
- 
-  bEValFound = false;
-  for(int i=0;i<EnumIdx;i++) {                   // Print Enum
-    if(EnumVal[i]==iEVal) {
-      bEValFound = true;
-      if (EnumLbls[i]!=nullptr)         { GFX->print(EnumLbls[i]); }
-      else if(chEnumLbls[i] != nullptr) { GFX->print(chEnumLbls[i]); }
-      else                              { GFX->print("?P");} // ?P = nullptr
-      break;
-    }
-  }
-  if(!bEValFound) { GFX->print("?E"); } // ?E = NoEnum
+  if(pEnumChar && pEnumChar->MaxChars > MaxChars) MaxChars = pEnumChar->MaxChars;
+  else if(pEnumF && pEnumF->MaxChars > MaxChars) MaxChars = pEnumF->MaxChars;
+  GFX->fillRect(PosX, PosY-FONT_Y+4, FONT_X*MaxChars, FONT_Y-2,
+                (EditMode) ? ST77XX_YELLOW : UI_FILLSCR_COLOR);
+  GFX->setCursor(PosX, PosY);
+  if (EditMode)       GFX->setTextColor(ST77XX_BLACK);
+  else if (bSelected) GFX->setTextColor(UI_SELCHAR_COLOR);
+  else                GFX->setTextColor(UI_STDCHAR_COLOR);
+
+  if (pEnumChar && pEnumChar->Label(EnumIdx)) { GFX->print(pEnumChar->Label(EnumIdx)); }
+  else if (pEnumF && pEnumF->Label(EnumIdx)) { GFX->print(pEnumF->Label(EnumIdx)); }
+  else { GFX->print("?E"); }
 }
 
 uint8_t WEnumVal::WidgetNavigate(uint8_t _Button) {
-  if(_Button==NAVKEYSET) {
+  if (_Button == NAVKEYSET) {
     DBUIINFO(("WEnumVal::NAVKEYSET"))
-    if(bSelected && Settable && EnumIdx>0) {  // This Toggles Edit Mode
-      if(!EditMode) { EditMode = true; Display(); return NAVKEYNONE; }
+    if (bSelected && Settable && EnumIdx < MAXENUMS) {
+      if (!EditMode) { EditMode = true; Display(); return NAVKEYNONE; }
       EditMode = false; Display(); return NAVSETVAL;
     }
   }
-  if(EditMode) {
-    if(_Button==NAVKEYLEFT) { EditMode=false; Display(); return NAVKEYNONE; }
-    if(_Button==NAVKEYUP) { 
-      if(!bEValFound) {iEVal=EnumVal[EnumIdx-1]; }
-      else if(EditPos>0) {EditPos--; iEVal = EnumVal[EditPos]; }
-      else { EditPos=EnumIdx-1; iEVal = EnumVal[EditPos]; }
+  if (EditMode) {
+    if(_Button == NAVKEYLEFT) { EditMode = false; Display(); return NAVKEYNONE; }
+    if(_Button == NAVKEYUP) {
+      if (EnumIdx == BNONE) {EnumIdx = 0;}
+      else if (EnumIdx > 0) {EnumIdx--;}
+      else {
+        while (EnumIdx + 1 < MAXENUMS) {
+          if (pEnumChar && !pEnumChar->Label(EnumIdx + 1)) break;
+          if (pEnumF && !pEnumF->Label(EnumIdx + 1)) break;
+          EnumIdx++;
+        }
+      }
       Display();
     }
-    if(_Button==NAVKEYDOWN) {
-      if(!bEValFound) {iEVal=EnumVal[0]; }
-      else if(EditPos+1<EnumIdx) {EditPos++; iEVal=EnumVal[EditPos]; }
-      else { EditPos=0; iEVal=EnumVal[EditPos]; }
+    if(_Button == NAVKEYDOWN) {
+      if (EnumIdx == BNONE || EnumIdx + 1 >= MAXENUMS || (pEnumChar && !pEnumChar->Label(EnumIdx + 1)) || (pEnumF && !pEnumF->Label(EnumIdx + 1))) { EnumIdx = 0; }
+      else { EnumIdx++; }
       Display();
-    } 
+    }
     return NAVKEYNONE;
   }
   return _Button;
 }
 //---------------------------------------------------------------------------------------------------------------------
+EnumListChar::EnumListChar() { }
+EnumListChar::~EnumListChar() { DelEnums(); }
+bool EnumListChar::AddEnum(int _iVal, const char* _Label) {
+  if (!_Label) return false;
+  for (uint8_t i = 0; i < MAXENUMS; i++) {
+    uint8_t Chunk = i / 10;
+    uint8_t Idx = i % 10;
+    if (!chEnumLbls[Chunk]) chEnumLbls[Chunk] = new char*[10]();
+    if (!EnumVal[Chunk]) EnumVal[Chunk] = new int[10]();
+    if (!chEnumLbls[Chunk][Idx]) {
+      size_t Len = strlen(_Label);
+      if (Len > 255) return false;
+      chEnumLbls[Chunk][Idx] = new char[Len + 1];
+      strcpy(chEnumLbls[Chunk][Idx], _Label);
+      EnumVal[Chunk][Idx] = _iVal;
+      if (Len > MaxChars) MaxChars = Len;
+      return true;
+    }
+  }
+  return false;
+}
+bool EnumListChar::DelEnums() {
+  for (uint8_t i = 0; i < (MAXENUMS + 9) / 10; i++) {
+    if (chEnumLbls[i]) {
+      for (uint8_t j = 0; j < 10; j++) { delete[] chEnumLbls[i][j]; }
+      delete[] chEnumLbls[i];
+      chEnumLbls[i] = nullptr;
+    }
+    delete[] EnumVal[i];
+    EnumVal[i] = nullptr;
+  }
+  MaxChars = 0;
+  return true;
+}
+int EnumListChar::iVal(uint8_t _Idx) const { 
+  if (_Idx >= MAXENUMS || !Label(_Idx)) return BNONE;
+  return EnumVal[_Idx / 10][_Idx % 10]; 
+}
+char* EnumListChar::Label(uint8_t _Idx) const { 
+  if (_Idx >= MAXENUMS || !chEnumLbls[_Idx / 10]) return nullptr;
+  return chEnumLbls[_Idx / 10][_Idx % 10]; 
+}
+//---------------------------------------------------------------------------------------------------------------------
+EnumListF::EnumListF() { }
+EnumListF::~EnumListF() { DelEnums(); }
+bool EnumListF::AddEnum(int _iVal, const __FlashStringHelper* _Label) {
+  if (!_Label) return false;
+  size_t Len = strlen_P(reinterpret_cast<PGM_P>(_Label));
+  if (Len > 255) return false;
+  for (uint8_t i = 0; i < MAXENUMS; i++) {
+    uint8_t Chunk = i / 10;
+    uint8_t Idx = i % 10;
+    if (!FEnum[Chunk]) FEnum[Chunk] = new const __FlashStringHelper*[10]();
+    if (!EnumVal[Chunk]) EnumVal[Chunk] = new int[10]();
+    if (!FEnum[Chunk][Idx]) {
+      FEnum[Chunk][Idx] = _Label;
+      EnumVal[Chunk][Idx] = _iVal;
+      if (Len > MaxChars) MaxChars = Len;
+      return true;
+    }
+  }
+  return false;
+}
+bool EnumListF::DelEnums() {
+  for (uint8_t i = 0; i < (MAXENUMS + 9) / 10; i++) {
+    delete[] FEnum[i]; FEnum[i] = nullptr;
+    delete[] EnumVal[i]; EnumVal[i] = nullptr;
+  }
+  MaxChars = 0;
+  return true;
+}
+int EnumListF::iVal(uint8_t _Idx) const {
+  if (_Idx >= MAXENUMS || !Label(_Idx)) return BNONE;
+  return EnumVal[_Idx / 10][_Idx % 10];
+}
+const __FlashStringHelper* EnumListF::Label(uint8_t _Idx) const {
+  if (_Idx >= MAXENUMS || !FEnum[_Idx / 10]) return nullptr;
+  return FEnum[_Idx / 10][_Idx % 10];
+}
+//---------------------------------------------------------------------------------------------------------------------
 TGTScreen::TGTScreen(Adafruit_GFX& _GFX,  uint16_t _NScrIdx) : pGFX(&_GFX), NScrIdx(_NScrIdx) {}
-TGTScreen::~TGTScreen() { for (uint8_t i = 0; i < WIdx; i++) { delete Widget[i]; Widget[i] = nullptr; } }
+TGTScreen::~TGTScreen() {
+  for (uint8_t i = 0; i < WIdx; i++) { delete Widget[i]; Widget[i] = nullptr; }
+  for (uint8_t i = 0; i < MAXENUMLISTS; i++) { delete EListChar[i]; EListChar[i] = nullptr; delete EListF[i]; EListF[i] = nullptr; }
+}
 
 void TGTScreen::ClearScreen() {
   for(uint8_t i=0; i<WIdx; i++) { delete Widget[i]; Widget[i] = nullptr; }
@@ -530,26 +593,44 @@ bool TGTScreen::NewWCharVal(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, 
   Widget[WIdx]->Display(); WIdx++; return true;
 }
 
-bool TGTScreen::NewWEnumVal(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, bool _Settable,  uint16_t _WHandleUID) {
+bool TGTScreen::NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListIdx, bool _Settable, uint16_t _WHandleUID) {
   if(!ScreenCleared) ClearScreen();
+  if (_EListIdx >= MAXENUMLISTS) return false;
+  if (!EListChar[_EListIdx] && !EListF[_EListIdx]) return false;
   if(WIdx>=MAXWIDGETSPERSCR) return false;
-  Widget[WIdx] = new WEnumVal(_SelectNum,pGFX,_PosX,_PosY,_Settable,_WHandleUID);
+  Widget[WIdx] = new WEnumVal(_SelectNum, pGFX,_PosX,_PosY,EListChar[_EListIdx],EListF[_EListIdx],_Settable,_WHandleUID);
   if(!pSelected&&_SelectNum) {pSelected = Widget[WIdx]; pSelected->Selected(true);}
   if(_SelectNum>LastSelectNum) LastSelectNum=_SelectNum;
   Widget[WIdx]->Display(); WIdx++; return true;
 }
-// Add/Del Enums
-bool TGTScreen::AddEnum(uint16_t _WHandleUID,  int _iVal,  const __FlashStringHelper* _Label) {
-  for(byte i = 0; i < WIdx; i++) { if(Widget[i]->WHandleUID == _WHandleUID) { return Widget[i]->AddEnum(_iVal,_Label); } }
+// Enums Lists ---------------------------------
+uint8_t TGTScreen::NewEnumListChar()  {
+  if(EListIdx<MAXENUMLISTS) {
+    EListChar[EListIdx] = new EnumListChar(); EListIdx++;
+    return EListIdx-1;
+  }
+  return BNONE;
+}
+uint8_t TGTScreen::NewEnumListF() {
+  if(EListIdx<MAXENUMLISTS) {
+    EListF[EListIdx] = new EnumListF(); EListIdx++;
+    return EListIdx-1;
+  }
+  return BNONE;
+}
+bool TGTScreen::AddEnum(uint8_t _EListIdx, int _iVal, const __FlashStringHelper* _Label) {
+  if(_EListIdx>=MAXENUMLISTS) return false;
+  if(EListF[_EListIdx]!=nullptr) return EListF[_EListIdx]->AddEnum(_iVal, _Label);
+  return false;
+}   
+bool TGTScreen::AddEnum(uint8_t _EListIdx, int _iVal, const char* _Label) {
+  if(_EListIdx>=MAXENUMLISTS) return false;
+  if(EListChar[_EListIdx]!=nullptr) return EListChar[_EListIdx]->AddEnum(_iVal, _Label);
   return false;
 }
-    
-bool TGTScreen::AddEnum(uint16_t _WHandleUID, int _iVal, const char* _Label) {
-  for(byte i = 0; i < WIdx; i++) { if(Widget[i]->WHandleUID == _WHandleUID) { return Widget[i]->AddEnum(_iVal,_Label); } }
-  return false;
-}
-    
-bool TGTScreen::DelEnums(uint16_t _WHandleUID) {
-  for(byte i = 0; i < WIdx; i++) { if(Widget[i]->WHandleUID == _WHandleUID) { return Widget[i]->DelEnums(); } }
+bool TGTScreen::DelEnums(uint8_t _EListIdx) {
+  if (_EListIdx >= MAXENUMLISTS) return false;
+  if (EListChar[_EListIdx]!=nullptr) return EListChar[_EListIdx]->DelEnums();
+  if (EListF[_EListIdx]!=nullptr)    return EListF[_EListIdx]->DelEnums();
   return false;
 }

@@ -79,7 +79,8 @@
 
 // Master Defines
 #define MAXWIDGETSPERSCR  30
-#define MAXWIDGETENUMS    32
+#define MAXENUMS          64
+#define MAXENUMLISTS      10
 
 #define BITFLAGNONE64     64
 #define SINTNONE0X8000    0x8000
@@ -113,9 +114,6 @@ public:
   virtual char* chValue();                    ///< get char* of chValue
   virtual bool  chValue(char* _Value);        ///< set char* of chValue
   virtual bool  chValue(const char* _Value);  ///< set const char* of chValue i.e. for Read only
-  virtual bool  AddEnum(int _Value, const __FlashStringHelper* _Label); ///< WNewEnum 
-  virtual bool  AddEnum(int _iVal, const char* _Label);                 ///< WNewEnum
-  virtual bool  DelEnums();                                             ///< WNewEnum
   bool          Selected();                   ///< returns is Widget currently selected
   void          Selected(bool _Selected);     ///< set the Widget as currently selected
 
@@ -192,27 +190,55 @@ private:
   bool    IsValidRng  (int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
   uint8_t MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base);
 };
+//-----------------------------------------------------------------------------------------------------------------------------------------
+class EnumListChar {
+public:
+  EnumListChar();
+  ~EnumListChar();
+  EnumListChar(const EnumListChar&) = delete;
+  EnumListChar& operator=(const EnumListChar&) = delete;
+  
+  uint8_t MaxChars = 0;
+  bool AddEnum(int _iVal, const char* _Label);
+  bool DelEnums();
+  int iVal(uint8_t _Idx) const;
+  char* Label(uint8_t _Idx) const;
+private:
+  char** chEnumLbls[(MAXENUMS + 9) / 10] = {};
+  int* EnumVal[(MAXENUMS + 9) / 10] = {};
+};
+//-----------------------------------------------------------------------------------------------------------------------------------------
+class EnumListF {
+public:
+  EnumListF();
+  ~EnumListF();
+  EnumListF(const EnumListF&) = delete;
+  EnumListF& operator=(const EnumListF&) = delete;
+  
+  uint8_t MaxChars = 0;
+  bool AddEnum(int _iVal, const __FlashStringHelper* _Label);
+  bool DelEnums();
+  int iVal(uint8_t _Idx) const;
+  const __FlashStringHelper* Label(uint8_t _Idx) const;
+private:
+  const __FlashStringHelper** FEnum[(MAXENUMS + 9) / 10] = {};
+  int* EnumVal[(MAXENUMS + 9) / 10] = {};
+};
 //--------------------------------------------------------------------------------------------------------------------------------
 class WEnumVal : public TGTWidget {
 public:
-WEnumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
-~WEnumVal();
+WEnumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, EnumListChar* _pEnumChar, EnumListF* _pEnumF, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
 
-bool    AddEnum(int _iVal, const __FlashStringHelper* _Label ) override;
-bool    AddEnum(int _iVal, const char* _Label ) override;
-bool    DelEnums() override;
 int     Value() override;
 bool    Value(int _Value) override;
 void    Display() override;
 uint8_t WidgetNavigate(uint8_t _Button) override; 
 
 private:
-  const __FlashStringHelper* EnumLbls[MAXWIDGETENUMS] = {0};
-  const char* chEnumLbls[MAXWIDGETENUMS] = {0};
-  int         EnumVal[MAXWIDGETENUMS];
-  uint8_t EnumIdx = 0, MaxChars = 2;
-  int     iEVal = 0;
-  bool    bEValFound = false;
+  EnumListChar* pEnumChar = nullptr;
+  EnumListF*    pEnumF = nullptr;
+  uint8_t       EnumIdx = 0;
+  bool          bEValFound = false;
 };
 //-----------------------------------------------------------------------------------------------------------------------------------------
 class TGTScreen {
@@ -242,11 +268,14 @@ bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDat
 bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng);
 
 bool NewWCharVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);    
-bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
 
-bool AddEnum(uint16_t _WHandleUID, int _iVal, const __FlashStringHelper* _Label);
-bool AddEnum(uint16_t _WHandleUID, int _iVal, const char* _Label);
-bool DelEnums(uint16_t _WHandleUID);
+bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListIdx, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
+uint8_t NewEnumListChar();  ///< returns EListIdx for access
+uint8_t NewEnumListF();     ///< returns EListIdx for access
+bool AddEnum  (uint8_t _EListIdx, int _iVal, const __FlashStringHelper* _Label);  ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
+bool AddEnum  (uint8_t _EListIdx, int _iVal, const char* _Label);                 ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
+bool DelEnums (uint8_t _EListIdx);
+
 protected:
     Adafruit_GFX* pGFX = nullptr;
     int LastSelectNum = 0;
@@ -255,4 +284,7 @@ protected:
     TGTWidget* Widget[MAXWIDGETSPERSCR] = {nullptr};
     byte WIdx = 0;
     bool ScreenDisplayed = false;   // Courtesy class variable for trapping DisplayScreen() implements.
+    EnumListChar* EListChar[MAXENUMLISTS] = {};
+    EnumListF* EListF[MAXENUMLISTS] = {};
+    byte EListIdx = 0;
 };
