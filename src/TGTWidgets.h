@@ -117,7 +117,7 @@ public:
   bool          Selected();                   ///< returns is Widget currently selected
   void          Selected(bool _Selected);     ///< set the Widget as currently selected
 
-  virtual void    Display();  
+  virtual void    Display(bool _BlankVal=false);  
   virtual uint8_t WidgetNavigate(uint8_t _Button);
   
 protected:
@@ -130,7 +130,7 @@ class WFLabel : public TGTWidget {
 public:
   WFLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID = WHNONE );
 
-  void Display() override;
+  void Display(bool _BlankVal=false) override;
   // WidgetNavigate() No Set Mode so Button just returns from TGTWidget
 
 private:
@@ -142,7 +142,7 @@ public:
   WChLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, int _charSize, const char* _Label, uint16_t _WHandleUID = WHNONE);
   ~WChLabel() override;
   
-  void Display() override; 
+  void Display(bool _BlankVal=false) override; 
   // WidgetNavigate() No Set Mode so Button just returns from TGTWidget
   
 private:
@@ -160,7 +160,7 @@ public:
   bool    chValue(char* _Value) override;
   bool    chValue(const char* _Value) override;
   char*   chValue() override;
-  void    Display() override;
+  void    Display(bool _BlankVal=false) override;
   uint8_t WidgetNavigate(uint8_t _Button) override;
 protected:
   char* Valchar = nullptr;
@@ -174,7 +174,7 @@ public:
   WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng);
   int     Value() override;
   bool    Value(int _Value) override;
-  void    Display() override;
+  void    Display(bool _BlankVal=false) override;
   uint8_t WidgetNavigate(uint8_t _Button) override;
 
 private:
@@ -231,7 +231,7 @@ WEnumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, E
 
 int     Value() override;
 bool    Value(int _Value) override;
-void    Display() override;
+void    Display(bool _BlankVal=false) override;
 uint8_t WidgetNavigate(uint8_t _Button) override; 
 
 private:
@@ -250,6 +250,7 @@ uint16_t NScrIdx = NSNONE;
     
 virtual void  ClearScreen();
 virtual void  DisplayScreen() { } // Screen Specific
+void          WDisplay(uint16_t _WHandleUID, bool _BlankVal=false);
 uint16_t      SelectedWHandleUID();
 char*         SelectedWchValue();
 uint16_t      SelectedWValue();
@@ -269,12 +270,12 @@ bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDat
 
 bool NewWCharVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);    
 
-bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListIdx, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
-uint8_t NewEnumListChar();  ///< returns EListIdx for access
-uint8_t NewEnumListF();     ///< returns EListIdx for access
-bool AddEnum  (uint8_t _EListIdx, int _iVal, const __FlashStringHelper* _Label);  ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
-bool AddEnum  (uint8_t _EListIdx, int _iVal, const char* _Label);                 ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
-bool DelEnums (uint8_t _EListIdx);
+bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListUID, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
+bool NewEnumListChar(uint8_t _EListUID);
+bool NewEnumListF(uint8_t _EListUID);
+bool AddEnum  (uint8_t _EListUID, int _iVal, const __FlashStringHelper* _Label);  ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
+bool AddEnum  (uint8_t _EListUID, int _iVal, const char* _Label);                 ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
+bool DelEnums (uint8_t _EListUID);
 
 protected:
     Adafruit_GFX* pGFX = nullptr;
@@ -286,5 +287,6 @@ protected:
     bool ScreenDisplayed = false;   // Courtesy class variable for trapping DisplayScreen() implements.
     EnumListChar* EListChar[MAXENUMLISTS] = {};
     EnumListF* EListF[MAXENUMLISTS] = {};
+    uint8_t EListUID[MAXENUMLISTS]; // Initialized to BNONE in constructor
     byte EListIdx = 0;
 };
