@@ -355,6 +355,7 @@ void WEnumVal::Display(bool _BlankVal) {
   else if(pEnumF && pEnumF->MaxChars > MaxChars) MaxChars = pEnumF->MaxChars;
   
   if(_BlankVal) {
+    DBUIAINFO((MaxChars),("(MaxChars)WEnumVal::Display(_BlankVal=true)\n"));
     GFX->fillRect(PosX, PosY-FONT_Y+4, FONT_X*MaxChars, FONT_Y-2, UI_FILLSCR_COLOR);
     return;
   }
@@ -506,8 +507,11 @@ uint16_t  TGTScreen::SelectedWHandleUID() { if(pSelected!=nullptr) return pSelec
 char*     TGTScreen::SelectedWchValue() {   if(pSelected==nullptr) return nullptr; return pSelected->chValue(); }
 uint16_t  TGTScreen::SelectedWValue() {     if(pSelected==nullptr) return WHNONE; return pSelected->Value();}
 
-void TGTScreen::WDisplay(uint16_t _WHandleUID, bool _BlankVal=false) {
-  for (int i=0; i<WIdx; i++) { if(Widget[i]->WHandleUID==_WHandleUID) { Widget[i]->Display(); return true; } }
+void TGTScreen::WDisplay(uint16_t _WHandleUID, bool _BlankVal) {
+  for (int i=0; i<WIdx; i++) { if(Widget[i]->WHandleUID==_WHandleUID) {
+    DBUIAAINFO((_WHandleUID,HEX),(_BlankVal),("(_WHandleUID-HEX,_BlankVal)TGTScreen::WDisplay Widget[i]->Display(_BlankVal)\n"))
+    Widget[i]->Display(_BlankVal);} 
+  }
 }
 // gotValue
 bool TGTScreen::gotValue(uint16_t _NScrIdx,  uint16_t _WHandleUID,  int _Value) {
