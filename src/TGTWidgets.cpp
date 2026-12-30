@@ -264,9 +264,15 @@ bool WEnumVal::Value(int _Value) {
   if(ValExpires && ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();}
   for (uint8_t i = 0; i < MAXENUMS; i++) {
     if(pEnumChar && pEnumChar->Label(i)) {
-      if (pEnumChar->iVal(i) == _Value) { if (EnumIdx == i) return true; EnumIdx = i; Display(); return true; }
+      if (pEnumChar->iVal(i) == _Value) { 
+        if (EnumIdx == i && !ValExpires) return true; 
+        EnumIdx = i; Display(); return true; 
+      }
     } else if(pEnumF && pEnumF->Label(i)) {
-      if (pEnumF->iVal(i) == _Value) { if (EnumIdx == i) return true; EnumIdx = i; Display(); return true; }
+      if (pEnumF->iVal(i) == _Value) { 
+        if (EnumIdx == i && !ValExpires) return true; 
+        EnumIdx = i; Display(); return true; 
+      }
     } else { break; }
   }
   EnumIdx = BNONE; Display(); return false;
