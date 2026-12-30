@@ -151,6 +151,7 @@ int WNumVal::Value() { return (int16_t)uiValue; }   // Value Get
 bool WNumVal::Value(int _Value) {                   // Value Set
   if(EditMode) {if(ValExpires)iValueGotInEdit=_Value; return false;}  // Stage gotValue for Expires
   if(ValExpires && ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();}
+  if(!ValExpires) ValStatus=VALSTS_GOTSTATIC;
   if(!IsValidRng((int16_t)_Value, Rng, VBase)) return false;
   if(_Value == uiValue && !ValExpires) return true;
   uiValue = (uint16_t)_Value; Display(); return true;
@@ -262,6 +263,7 @@ int WEnumVal::Value() {
 bool WEnumVal::Value(int _Value) { 
   if(EditMode) {if(ValExpires)iValueGotInEdit=_Value; return false;}  // Stage gotValue for Expires
   if(ValExpires && ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();}
+  if(!ValExpires) ValStatus=VALSTS_GOTSTATIC;
   for (uint8_t i = 0; i < MAXENUMS; i++) {
     if(pEnumChar && pEnumChar->Label(i)) {
       if (pEnumChar->iVal(i) == _Value) { 
