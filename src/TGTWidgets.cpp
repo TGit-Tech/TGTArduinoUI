@@ -259,11 +259,12 @@ void WEnumVal::Loop() {
 int WEnumVal::Value() {
   if (pEnumChar) return pEnumChar->iVal(EnumIdx);
   if (pEnumF)    return pEnumF->iVal(EnumIdx);
-  return BNONE;
+  return SINONE;
 }
 bool WEnumVal::Value(int _Value) { 
   if(EditMode) {if(ValExpires)iValueGotInEdit=_Value; return false;}  // Stage gotValue for Expires
   bool bDisplay = false, bSet = false;
+  //DBUIAAINFO((_Value),(EnumIdx),("(_Value,EnumIdx)WEnumVal::Value\n"))
   for (uint8_t i = 0; i < MAXENUMS; i++) {    // Find the EnumIdx for the set value
     if(pEnumChar&&pEnumChar->Label(i)){if(pEnumChar->iVal(i)==_Value) {bDisplay=(i!=EnumIdx);EnumIdx=i;bSet=true;break;} }
     else if(pEnumF&&pEnumF->Label(i)) {if(pEnumF->iVal(i)==_Value) {bDisplay=(i!=EnumIdx);EnumIdx=i;bSet=true;break;} }
