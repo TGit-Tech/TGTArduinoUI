@@ -149,12 +149,13 @@ void WNumVal::Loop() {
 int WNumVal::Value() { return (int16_t)uiValue; }   // Value Get
 
 bool WNumVal::Value(int _Value) {                   // Value Set
-  if(EditMode) {if(ValExpires)iValueGotInEdit=_Value; return false;}  // Stage gotValue for Expires
-  if(ValExpires && ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();}
-  if(!ValExpires) ValStatus=VALSTS_GOTSTATIC;
-  if(!IsValidRng((int16_t)_Value, Rng, VBase)) return false;
-  if(_Value == uiValue && !ValExpires) return true;
-  uiValue = (uint16_t)_Value; Display(); return true;
+  if(EditMode) {if(ValExpires)iValueGotInEdit=_Value; return false;}
+  if(!IsValidRng((int16_t)_Value,Rng,VBase)) {DBUIAERROR((_Value),("WNumVal::ValueSET(Value) !IsValidRng\n")) return false;}
+  bool bDisplay=((uint16_t)_Value!=uiValue); uiValue=(uint16_t)_Value;
+  if(ValExpires) { if(ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();bDisplay=true;} }
+    else if(ValStatus!=VALSTS_GOTSTATIC) {ValStatus=VALSTS_GOTSTATIC;bDisplay=true;}
+  if(bDisplay) Display();
+  return true;
 }
 
 void WNumVal::Display(bool _BlankVal) {
@@ -262,22 +263,18 @@ int WEnumVal::Value() {
 }
 bool WEnumVal::Value(int _Value) { 
   if(EditMode) {if(ValExpires)iValueGotInEdit=_Value; return false;}  // Stage gotValue for Expires
-  if(ValExpires && ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();}
-  if(!ValExpires) ValStatus=VALSTS_GOTSTATIC;
-  for (uint8_t i = 0; i < MAXENUMS; i++) {
-    if(pEnumChar && pEnumChar->Label(i)) {
-      if (pEnumChar->iVal(i) == _Value) { 
-        if (EnumIdx == i && !ValExpires) return true; 
-        EnumIdx = i; Display(); return true; 
-      }
-    } else if(pEnumF && pEnumF->Label(i)) {
-      if (pEnumF->iVal(i) == _Value) { 
-        if (EnumIdx == i && !ValExpires) return true; 
-        EnumIdx = i; Display(); return true; 
-      }
-    } else { break; }
+  bool bDisplay = false, bSet = false;
+  for (uint8_t i = 0; i < MAXENUMS; i++) {    // Find the EnumIdx for the set value
+    if(pEnumChar&&pEnumChar->Label(i)){if(pEnumChar->iVal(i)==_Value) {bDisplay=(i!=EnumIdx);EnumIdx=i;bSet=true;break;} }
+    else if(pEnumF&&pEnumF->Label(i)) {if(pEnumF->iVal(i)==_Value) {bDisplay=(i!=EnumIdx);EnumIdx=i;bSet=true;break;} }
+    else {bDisplay=true;EnumIdx=BNONE;bSet=true;break;}
   }
-  EnumIdx = BNONE; Display(); return false;
+  if(!bSet) {DBUIAERROR((_Value),("WEnumVal::ValueSET(_Value) Enum List full\n")) EnumIdx=BNONE;bDisplay=true;}
+  if(ValExpires) { if(ValStatus==VALSTS_GETTING) {ValStatus=VALSTS_GOT;ValGot_ms=millis();bDisplay=true;} }
+    else if(ValStatus!=VALSTS_GOTSTATIC) {ValStatus=VALSTS_GOTSTATIC;bDisplay=true;}
+  if(bDisplay) Display();
+  if(EnumIdx==BNONE) {DBUIAERROR((_Value),("WEnumVal::ValueSET(_Value) Enum not found\n")) return false;}
+  return true;
 }
 
 void WEnumVal::Display(bool _BlankVal) {
