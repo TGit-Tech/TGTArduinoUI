@@ -4,91 +4,19 @@
  *********************************************************************************************************************/
 #pragma once
 
+#include "UIConfig.h"
 #include <avr/pgmspace.h>
 #include <Adafruit_ST7735.h>
-#include "TGT6KeypadDefs.h"
-
-// Master Defines
-#define MAXWIDGETSPERSCR  30
-#define MAXENUMS          64
-#define MAXENUMLISTS      10
+#include <TGTDB.h>
 
 #define SINONE            0x8000 //-32,768
 #define INONE             0xFFFF
 #define BNONE             0xFF
 
-// TGTWidgets configuration (formerly TGTWidgetsConfig.h)
-// 1.8in ST7735S TFT is 128x160
-#define TFT_WIDTH   128
-#define TFT_HEIGHT  160
-
-#define FONT_X      8           // Chosen Font xAdvance per character
-#define FONT_Y      16          // Chosen Font yAdvance per line
-#define TFT_VAL_X   100         // Left-Align Control Values
-
 #define TFT_ROWS        (TFT_HEIGHT / FONT_Y)
 #define TFT_ROW_Y(row)  (((row) + 1) * FONT_Y)  // Position by bottom-left so row 0; actually bottom row 1.
 #define TFT_COL_X(col)  (((col) + 0) * FONT_X)
 #define CHARSPERROW     (TFT_WIDTH / FONT_X)
-
-#define NAVSETVAL       0xEE      // Reserved. Used in UIBase.h
-// Nav Screens Identity
-#define NSNONE          0xFFFF    // Reserved. Used in UIBase.h
-
-// Multi-Use Widget Handles
-#define WHNONE          0xFFFF  // Reserved. Used in UIBase.h
-#define WHTITLE         0xFFFA  // Reserved. Used in Color Scheme
-
-///@defgroup COLORSCHEME Color Scheme
-///@{  
-#define NSC_BG          ST77XX_BLACK
-#define NSC_LINE        ST77XX_DARKGREEN
-// WCT = Widget Color Title Label
-#define WCT_STD_TC      ST77XX_BLUE
-#define WCT_STD_BG      ST77XX_BLACK
-#define WCT_SEL_TC      ST77XX_WHITE
-#define WCT_SEL_BG      ST77XX_BLUE
-// WCL = Widget Color Label (not title)
-#define WCL_STD_TC      ST77XX_PEACH
-#define WCL_STD_BG      ST77XX_BLACK
-#define WCL_SEL_TC      ST77XX_BLACK
-#define WCL_SEL_BG      ST77XX_SKYBLUE
-
-// WCV = Widget Color Value (STD/SEL) or with Status
-#define WCV_STD_TC      ST77XX_SKYBLUE  // Standard Value
-#define WCV_STDGET_TC   ST77XX_ORANGE
-#define WCV_STDGOT_TC   ST77XX_GREEN
-#define WCV_STDEXP_TC   ST77XX_MAGENTA
-#define WCV_STD_BG      ST77XX_BLACK    // Value Standard Background
-
-#define WCV_SEL_TC      ST77XX_BLUE     // SEL Value Text Color
-#define WCV_SELGET_TC   ST77XX_ORANGE
-#define WCV_SELGOT_TC   ST77XX_DARKGREEN
-#define WCV_SELEXP_TC   ST77XX_MAGENTA
-#define WCV_SEL_BG      ST77XX_WHITE    // SEL Value Background
-
-// Edit Mode (EDIT,PD w/BAD)
-#define WCV_EDIT_TC     ST77XX_BLACK    // EDIT Text Color
-#define WCV_EDIT_BG     ST77XX_YELLOW   // EDIT Background
-#define WCV_EDIT_BGBAD  ST77XX_LIGHTRED // EDIT Bad Value Background
-#define WCV_EDIT_BGPD   ST77XX_WHITE    // EDIT PER-DIGIT Background
-
-///@}
- /* Ada Library ready-made 16-bit ('565') color settings:
- #define ST77XX_BLACK   0x0000
- #define ST77XX_WHITE   0xFFFF
- #define ST77XX_RED     0xF800
- #define ST77XX_GREEN   0x07E0
- #define ST77XX_BLUE    0x001F
- #define ST77XX_CYAN    0x07FF
- #define ST77XX_MAGENTA 0xF81F
- #define ST77XX_YELLOW  0xFFE0
- #define ST77XX_ORANGE  0xFC00
-*/
-#define ST77XX_PEACH        0xFDD0
-#define ST77XX_DARKGREEN    0x03E0
-#define ST77XX_LIGHTRED     0xFA80
-#define ST77XX_SKYBLUE      0x867D
 
 // WNumVal DataTypes
 #define TTYPEMSK  0b00011000  // Bits 4–3
@@ -111,9 +39,6 @@
 #define VALSTS_GETTING   2
 #define VALSTS_GOT       3
 #define VALSTS_EXPIRED   4
-
-#define VALSTS_GETTIMEOUTMS  8000  // How long getting a value is allowed before VALSTS_NOTGOT is set
-#define VALSTS_GOTEXPIRESMS  8000  // How long a got value stays 'Live'/Green until VALSTS_EXPIRED
 //-------------------------------------------------------------------------------------------------
 template<typename T, size_t N>
 constexpr size_t ArraySize(T (&)[N]) { return N; }

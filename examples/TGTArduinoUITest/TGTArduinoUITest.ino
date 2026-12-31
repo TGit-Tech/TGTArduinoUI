@@ -26,10 +26,9 @@ Any Widget that needs outside value updates/set needs a Widget-Handler Unique-ID
 #include <Adafruit_ST7735.h>
 #include <OneSlot9pt7b.h>
 
-#include "DigKeyPadBD241S.h"
 // Class KeyPad, uses hard-coded interupts; thus hard-coded assigned Pins
 // All Button-Keys are INPUT_PULLUP,ActiveLOW pulled-up in Constructor on D2=Left, D3=Down, D10=Right, D11=Up, D12=Set, D13=Get (D13 needs 2.2Kohm Pull-Up due to onboard LED)
-
+#include "DigKeyPadBD241S.h"
 #include "TGTWidgets.h"
 
 // Debug defines for TGTDB
@@ -47,7 +46,7 @@ Any Widget that needs outside value updates/set needs a Widget-Handler Unique-ID
 #define SCRHANDLE_TESTMENU 0x0001
 
 // Tode Edit Widget Handles
-#define WHTITLE         0x0A00
+#define WHTITLE         0xFFFA
 #define WHNODENAME      0xDA02    // D for Widget
 #define WHSECNET        0xDA03
 #define WHRADIOID       0xDA04
@@ -56,6 +55,8 @@ Any Widget that needs outside value updates/set needs a Widget-Handler Unique-ID
 #define WHRFFREQ        0xDA07
 #define WHSIGNED        0xDA08
 #define WHFLAGS         0xDA09
+
+#define EL_RADIOID      1
 
 #define NAMECHARARR     10
 char chName[NAMECHARARR] = "new";
@@ -92,16 +93,17 @@ void setup() {
   
   OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(3), F("Radio:"));
   
-  uint8_t RadioID = OnScreen->NewEnumListF();
-  OnScreen->NewWEnumVal (0,TFT_COL_X(6), TFT_ROW_Y(3), RadioID, false, WHRADIOID); // Settable = false (i.e. Read Only), Use AddEnum() to load it
-  OnScreen->AddEnum(RadioID,0,F("NOTGOT"));       // Add Enums
-  OnScreen->AddEnum(RadioID,1,F("UNKNOWN"));
-  OnScreen->AddEnum(RadioID,2,F("E22400T30D"));
-  OnScreen->AddEnum(RadioID,3,F("E22400T33D"));
-  OnScreen->AddEnum(RadioID,4,F("E22900T30D"));
-  OnScreen->AddEnum(RadioID,5,F("E32433T20D"));
-  OnScreen->AddEnum(RadioID,6,F("E32433T30D"));
-  OnScreen->AddEnum(RadioID,7,F("E220400T30D"));
+  if(OnScreen->NewEnumListF(EL_RADIOID)) {
+    OnScreen->AddEnum(EL_RADIOID,0,F("NOTGOT"));       // Add Enums
+    OnScreen->AddEnum(EL_RADIOID,1,F("UNKNOWN"));
+    OnScreen->AddEnum(EL_RADIOID,2,F("E22400T30D"));
+    OnScreen->AddEnum(EL_RADIOID,3,F("E22400T33D"));
+    OnScreen->AddEnum(EL_RADIOID,4,F("E22900T30D"));
+    OnScreen->AddEnum(EL_RADIOID,5,F("E32433T20D"));
+    OnScreen->AddEnum(EL_RADIOID,6,F("E32433T30D"));
+    OnScreen->AddEnum(EL_RADIOID,7,F("E220400T30D"));
+    OnScreen->NewWEnumVal (0,TFT_COL_X(6), TFT_ROW_Y(3), EL_RADIOID, false, WHRADIOID); // Settable = false (i.e. Read Only), Use AddEnum() to load it
+  }
 
   OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(4), F("NetID:"));
   OnScreen->NewWNumVal  (4,TFT_COL_X(6), TFT_ROW_Y(4), TUINT+THEX+TSETPD, WHNETID); // Value Range TUINT+THEX is 0x0000-0xFFFF(the default)
@@ -115,14 +117,9 @@ void setup() {
   OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(7), F("Signed:"));
   OnScreen->NewWNumVal  (7,TFT_COL_X(7), TFT_ROW_Y(7), TSINT+TDEC+TSETPD, WHSIGNED,F("-50:930")); // Value Range TSINT+TDEC is -50 to +930
 
-  OnScreen->NewWFLabel  (0,TFT_COL_X(0), TFT_ROW_Y(8), F("Flags:"));
-  OnScreen->NewWNumVal  (8,TFT_COL_X(7), TFT_ROW_Y(8), TBYTE+TDEC+TSETPD, WHFLAGS, bitFlagLimit); // Value Range 0-15 & 18-47 0x0000FFFFFFFCFFFF
-
-
-
   OnScreen->gotValue(SCRHANDLE_TESTMENU, WHRADIOID, 4); // Assign a Value to WHRADIOID
 
-  ButtonCapture = new KeyPad(/*Debounce*/200, /*HoldRepeat*/2000, /*BuzzPin*/0xFF);
+  ButtonCapture = new KeyPad(/*Debounce*/180, /*HoldRepeat*/2000, /*BuzzPin*/0xFF);
   ButtonCapture->StartCapture();
 
 }

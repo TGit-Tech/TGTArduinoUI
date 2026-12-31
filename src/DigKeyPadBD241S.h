@@ -9,16 +9,14 @@
  *************************************************************************************************/
 #pragma once
 
-#include <Arduino.h>
+#include "UIConfig.h"
 #include <TGTDB.h>
-#include "TGT6KeypadDefs.h"
 
-//#define BUZZER
 //#####################################################################################################
 namespace ButtonISR {
-  unsigned long Debounce = 100;                   // Debounce button milliseconds
-  volatile uint8_t ButtonBuffer = NAVKEYNONE;            // Store last button pressed for processing
-  volatile uint8_t Current_Button = NAVKEYNONE;          // Stores last ISR Button
+  unsigned long Debounce = 180;                   // Debounce button milliseconds
+  volatile uint8_t ButtonBuffer = NAVKEYNONE;     // Store last button pressed for processing
+  volatile uint8_t Current_Button = NAVKEYNONE;   // Stores last ISR Button
   volatile unsigned long Button_Press_Time = 0;   // Tracks if button is held-down
 
   void LeftCapture() {
@@ -85,7 +83,7 @@ namespace ButtonISR {
 class KeyPad {
   public:
     // Constructors for parameterized Base Class
-    KeyPad(unsigned long _ButtonDebounce_ms = 150, unsigned long _HoldRepeat = 2000, uint8_t _BuzzerPin = 0xFF) {
+    KeyPad(unsigned long _ButtonDebounce_ms = 180, unsigned long _HoldRepeat = 2000, uint8_t _BuzzerPin = 0xFF) {
 		  DBINFO(("KeyPad::KeyPad DIGITAL\n"))
 		
 		  pinMode(2,  INPUT_PULLUP);  //LEFT  - INT4  - D2
@@ -122,7 +120,7 @@ class KeyPad {
 	
   private:
     unsigned long Last_Button_ms = 0;
-    unsigned long Debounce = 150;
+    unsigned long Debounce = 180;
     unsigned long Hold_Repeat = 2000;
     int Last_Button_Retrieved = NAVKEYNONE;
     uint8_t BuzzerPin = 0xFF;
