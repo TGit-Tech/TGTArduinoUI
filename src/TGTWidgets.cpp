@@ -21,8 +21,10 @@ void    TGTWidget::Loop()                                 { }
 void    TGTWidget::Display(bool _BlankVal)          {  }
 uint8_t TGTWidget::WidgetNavigate(uint8_t _Button)  { return _Button; }
 //-----------------------------------------------------------------------------------------------------------------------------------------
-WFLabel::WFLabel(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY,  const __FlashStringHelper* _Label,  uint16_t _WHandleUID)
-:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, false, _WHandleUID), Label(_Label) {  }
+WFLabel::WFLabel(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY,  const FSTR _Label,  uint16_t _WHandleUID)
+:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, false, _WHandleUID), Label(_Label) {
+  maxLen = Label ? strlen_P((PGM_P)Label) : 7;
+}
 
 void WFLabel::Display(bool _BlankVal) {
   uint8_t Len = Label ? strlen_P((PGM_P)Label) : 7;
@@ -38,10 +40,11 @@ void WFLabel::Display(bool _BlankVal) {
   if(Label==nullptr) {GFX->print(F("nullptr"));} else {GFX->print(Label);}
 }
 //---------------------------------------------------------------------------------------------------------------------
-WChLabel::WChLabel(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY, int _charSize,  const char* _Label,  uint16_t _WHandleUID)
-:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, false, _WHandleUID), charSize(_charSize) {
-  Label = new char[charSize + 1];
-  if(Label != nullptr && _Label != nullptr) { strncpy(Label, _Label, charSize); Label[charSize] = '\0'; }
+WChLabel::WChLabel(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY, uint8_t _maxLen,  const char* _Label,  uint16_t _WHandleUID)
+:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, false, _WHandleUID) {
+  maxLen=_maxLen;
+  Label = new char[maxLen + 1];
+  if(Label != nullptr && _Label != nullptr) { strncpy(Label, _Label, maxLen); Label[maxLen] = '\0'; }
 }
 WChLabel::~WChLabel() { delete[] Label; }
 
@@ -59,8 +62,8 @@ void WChLabel::Display(bool _BlankVal) {
   if(Label==nullptr) {GFX->print(F("nullptr"));} else {GFX->print(Label);}
 }
 //---------------------------------------------------------------------------------------------------------------------
-WCharVal::WCharVal(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY,  int _charSize,  bool _Settable,  uint16_t _WHandleUID)
-:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, _Settable, _WHandleUID), charSize(_charSize) {}
+WCharVal::WCharVal(uint8_t _SelectNum,  Adafruit_GFX* _GFX,  uint8_t _PosX,  uint8_t _PosY,  uint8_t _maxLen,  bool _Settable,  uint16_t _WHandleUID)
+:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, _Settable, _WHandleUID) {maxLen=_maxLen;}
 
 bool WCharVal::chValue(char* _Value) { if(EditMode) return false; Valchar = _Value; Display(); return true; }  // Set
 
@@ -69,7 +72,7 @@ bool  WCharVal::chValue(const char* _Value) { if(EditMode) return false; Valchar
 char* WCharVal::chValue() { return Valchar; }
 
 void WCharVal::Display(bool _BlankVal) {
-  uint8_t Len = Valchar ? charSize : 7;
+  uint8_t Len = Valchar ? maxLen : 7;
   GFX->fillRect(PosX, PosY-FONT_Y+4, FONT_X*Len, FONT_Y-2, bSelected ? (EditMode ? WCV_EDIT_BG : WCV_SEL_BG) : WCV_STD_BG);
   if(_BlankVal) return;
   GFX->setTextColor(bSelected ? (EditMode ? WCV_EDIT_TC : WCV_SEL_TC) : WCV_STD_TC);
@@ -93,7 +96,7 @@ uint8_t WCharVal::WidgetNavigate(uint8_t _Button) {
       return NAVKEYNONE;
     }
     if(_Button==NAVKEYRIGHT) {
-      if(EditPos < charSize - 1) { EditPos++; Display(); }
+      if(EditPos < maxLen - 1) { EditPos++; Display(); }
       return NAVKEYNONE;
     }
     if(_Button==NAVKEYUP) {
@@ -122,22 +125,19 @@ uint8_t WCharVal::WidgetNavigate(uint8_t _Button) {
   return _Button;
 }
 //---------------------------------------------------------------------------------------------------------------------
-WNumVal::WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, bool _ValExpires)
-:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, ((_VDataType&TSETMSK)!=TNOSET), _WHandleUID), VDataType(_VDataType) {
-  PerDigit = ((VDataType&TSETMSK)==TSETPD);
-  VBase = ((VDataType&TBASEMSK)==THEX) ? HEX : DEC;
-  VDataType = (VDataType&TTYPEMSK);
+WNumVal::WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const FSTR _Rng, bool _ValExpires)
+:TGTWidget(_SelectNum, _GFX, _PosX, _PosY, ((_VDataType&TSETMSK)!=TNOSET), _WHandleUID), Rng(_Rng) {
+  PerDigit = ((_VDataType&TSETMSK)==TSETPD);
+  VBase = ((_VDataType&TBASEMSK)==THEX) ? HEX : DEC;
+  VDataType = (_VDataType&TTYPEMSK);
+  VDotPos = (_VDataType&TSCALEMSK) >> 1;
   ValExpires = _ValExpires;
   if (!Rng) {
     if     (VDataType==TBYTE) Rng = (VBase==HEX) ? F("0:FF")   : F("0:255");
     else if(VDataType==TUINT) Rng = (VBase==HEX) ? F("0:FFFF") : F("0:65535");
     else if(VDataType==TSINT) Rng = (VBase==HEX) ? F("0:FFFF") : F("-32768:32767");
   }
-  maxDigits = MaxDigitsInRng(Rng, VBase);
-}
-WNumVal::WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng, bool _ValExpires)
-:WNumVal(_SelectNum, _GFX, _PosX, _PosY, _VDataType, _WHandleUID, _ValExpires) {
-  if(_Rng) { Rng = _Rng; maxDigits = MaxDigitsInRng(Rng, VBase); }
+  maxLen = MaxDigitsInRng(Rng, VBase);
 }
 void WNumVal::gettingValue() { if(ValExpires){ValStatus=VALSTS_GETTING;ValGetting_ms=millis();Display();} }
 void WNumVal::Loop() {
@@ -160,14 +160,20 @@ bool WNumVal::Value(int _Value) {                   // Value Set
 
 void WNumVal::Display(bool _BlankVal) {
   bool IsValid = IsValidRng((int16_t)uiValue, Rng, VBase);
-  
+
+  uint8_t XPos = PosX; uint8_t XGap = 3;
+  uint8_t DisplayWidth = (maxLen * FONT_X) + (VDotPos ? XGap : 0);
   uint16_t BkgndClr = bSelected ? (EditMode ? (IsValid ? WCV_EDIT_BG : WCV_EDIT_BGBAD) : WCV_SEL_BG) : WCV_STD_BG;
-  GFX->fillRect(PosX, PosY-FONT_Y+4, FONT_X*maxDigits, FONT_Y-2, BkgndClr);
+  GFX->fillRect(PosX, PosY-FONT_Y+4, DisplayWidth, FONT_Y-2, BkgndClr);
   if(_BlankVal) return;
 
   GFX->setCursor(PosX, PosY);
   if(EditMode) {
-    if(PerDigit) GFX->fillRect(PosX+((maxDigits-1-EditPos)*FONT_X), (PosY-FONT_Y)+4, FONT_X, FONT_Y-2, WCV_EDIT_BGPD);
+    if(PerDigit) {
+      uint8_t HPos = maxLen-1-EditPos;
+      uint8_t HOffset = (VDotPos && HPos >= maxLen-VDotPos) ? XGap : 0;
+      GFX->fillRect(PosX+(HPos*FONT_X)+HOffset, (PosY-FONT_Y)+4, FONT_X, FONT_Y-2, WCV_EDIT_BGPD);
+    }
     GFX->setTextColor(WCV_EDIT_TC);
   } else {
     switch(ValStatus) {
@@ -176,9 +182,40 @@ void WNumVal::Display(bool _BlankVal) {
       case VALSTS_EXPIRED:   GFX->setTextColor(bSelected ? WCV_SELEXP_TC : WCV_STDEXP_TC); break;
       default:              GFX->setTextColor(bSelected ? WCV_SEL_TC : WCV_STD_TC);
     }
-    if(ValStatus==VALSTS_GETTING){GFX->print("?...");return;}
+    if(ValStatus==VALSTS_GETTING){GFX->print("?..");return;}
     if(ValStatus==VALSTS_NOTGOT) {GFX->print("?");return;}
   }
+
+  if(VDataType==TSINT && VBase==DEC) {
+    int16_t Value = (int16_t)uiValue;
+    GFX->print(Value < 0 ? '-' : '+');
+    XPos += FONT_X;
+    uint16_t Magnitude = Value < 0 ? -(int32_t)Value : Value;
+
+    for(uint8_t i=maxLen-1; i>0; i--) {
+      uint8_t DigitPos = i-1;
+      if(VDotPos && DigitPos==VDotPos-1) {
+        XPos += XGap;
+        GFX->fillCircle(XPos-2, PosY-1, 1, GFX->getTextColor());
+      }
+      GFX->setCursor(XPos, PosY);
+      GFX->print((Magnitude / MultiplierDEC[DigitPos]) % 10);
+      XPos += FONT_X;
+    }
+  } else {
+    for(uint8_t i=maxLen; i>0; i--) {
+      uint8_t DigitPos = i-1;
+      if(VDotPos && DigitPos==VDotPos-1) {
+        XPos += XGap;
+        GFX->fillCircle(XPos-2, PosY-1, 1, GFX->getTextColor());
+      }
+      GFX->setCursor(XPos, PosY);
+      GFX->print((uiValue / MultiplierHEX[DigitPos]) % VBase, HEX);
+      XPos += FONT_X;
+    }
+  }
+}
+ /*
   if(VDataType==TSINT && VBase==DEC) {
     int16_t Value = (int16_t)uiValue;
     GFX->print(Value < 0 ? '-' : '+');
@@ -186,16 +223,15 @@ void WNumVal::Display(bool _BlankVal) {
     uint8_t Digits = 1;
     uint16_t TmpValue = Magnitude;
     while((TmpValue /= 10) > 0) Digits++;
-    while(Digits++ < maxDigits-1) GFX->print('0');
+    while(Digits++ < maxLen-1) GFX->print('0');
     GFX->print(Magnitude);
   } else {
     uint16_t TmpValue = uiValue; uint8_t Digits = 1;
     while((TmpValue /= VBase) > 0) Digits++;
-    while(Digits++ < maxDigits) GFX->print('0');
+    while(Digits++ < maxLen) GFX->print('0');
     GFX->print(uiValue, VBase);
   }
-}
-
+  */
 uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
   if(_Button==NAVKEYSET) {
     if(bSelected && Settable) {  // This Toggles Edit Mode
@@ -206,7 +242,7 @@ uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
   }
   if(EditMode) {
     if(_Button==NAVKEYLEFT) {
-      if(PerDigit && EditPos<(maxDigits-1)) { EditPos++; Display(); return NAVKEYNONE; }
+      if(PerDigit && EditPos<(maxLen-1)) { EditPos++; Display(); return NAVKEYNONE; }
       EditMode=false; Display(); return NAVKEYNONE;
     }
     if(_Button==NAVKEYRIGHT) { 
@@ -215,7 +251,7 @@ uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
     }
     if(_Button==NAVKEYUP) {
       if(PerDigit) {
-        if(VDataType==TSINT && VBase==DEC && EditPos==maxDigits-1) {
+        if(VDataType==TSINT && VBase==DEC && EditPos==maxLen-1) {
           uiValue = (uint16_t)(-(int16_t)uiValue);
         } else {
           uint16_t Step = (VBase==HEX) ? MultiplierHEX[EditPos] : MultiplierDEC[EditPos];
@@ -228,7 +264,7 @@ uint8_t WNumVal::WidgetNavigate(uint8_t _Button) {
     }
     if(_Button==NAVKEYDOWN) {
       if(PerDigit) {
-        if(VDataType==TSINT && VBase==DEC && EditPos==maxDigits-1) {
+        if(VDataType==TSINT && VBase==DEC && EditPos==maxLen-1) {
           uiValue = (uint16_t)(-(int16_t)uiValue);
         } else {
           uint16_t Step = (VBase==HEX) ? MultiplierHEX[EditPos] : MultiplierDEC[EditPos];
@@ -248,6 +284,9 @@ WEnumVal::WEnumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_
   ValExpires = _ValExpires;
   pEnumChar = _pEnumChar;
   pEnumF = _pEnumF;
+  maxLen = 3;
+  if(pEnumChar && pEnumChar->MaxChars > maxLen) {maxLen = pEnumChar->MaxChars;}
+  else if(pEnumF && pEnumF->MaxChars > maxLen) {maxLen = pEnumF->MaxChars;}
 }
 void WEnumVal::gettingValue() { if(ValExpires){ValStatus=VALSTS_GETTING;ValGetting_ms=millis();Display();} }
 void WEnumVal::Loop() {
@@ -279,7 +318,7 @@ bool WEnumVal::Value(int _Value) {
 }
 
 void WEnumVal::Display(bool _BlankVal) {
-  uint8_t MaxChars = 4;
+  uint8_t MaxChars = 3;
   if(pEnumChar && pEnumChar->MaxChars > MaxChars) MaxChars = pEnumChar->MaxChars;
   else if(pEnumF && pEnumF->MaxChars > MaxChars) MaxChars = pEnumF->MaxChars;
   
@@ -296,7 +335,7 @@ void WEnumVal::Display(bool _BlankVal) {
       case VALSTS_EXPIRED:   GFX->setTextColor(bSelected ? WCV_SELEXP_TC : WCV_STDEXP_TC); break;
       default:              GFX->setTextColor(bSelected ? WCV_SEL_TC : WCV_STD_TC);
     }
-    if(ValStatus==VALSTS_GETTING){GFX->print("?...");return;}
+    if(ValStatus==VALSTS_GETTING){GFX->print("?..");return;}
     if(ValStatus==VALSTS_NOTGOT) {GFX->print("?");return;}
   }
   if(pEnumChar && pEnumChar->Label(EnumIdx))  { GFX->print(pEnumChar->Label(EnumIdx)); }
@@ -419,53 +458,53 @@ uint8_t TGTScreen::OnScreenNavigate(uint8_t _Button) {
   return NavRtn;
 }
 // New Widget
-bool TGTScreen::NewWFLabel(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID) {
+uint8_t TGTScreen::NewWFLabel(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, const FSTR _Label, uint16_t _WHandleUID) {
   if(!ScreenCleared) ClearScreen();
-  if(WIdx>=MAXWIDGETSPERSCR) return false;
+  if(WIdx>=MAXWIDGETSPERSCR) return BNONE;
   Widget[WIdx] = new WFLabel(_SelectNum,pGFX,_PosX,_PosY,_Label,_WHandleUID);
   if(!pSelected&&_SelectNum) {pSelected = Widget[WIdx]; pSelected->Selected(true);}
   if(_SelectNum>LastSelectNum) LastSelectNum=_SelectNum;
-  Widget[WIdx]->Display(); WIdx++; return true;
+  Widget[WIdx]->Display(); return Widget[WIdx++]->maxLen;
 }
 
-bool TGTScreen::NewWChLabel(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, int _charSize,  char* _Label, uint16_t _WHandleUID) {
+uint8_t TGTScreen::NewWChLabel(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, uint8_t _maxLen,  char* _Label, uint16_t _WHandleUID) {
   if(!ScreenCleared) ClearScreen();
-  if(WIdx>=MAXWIDGETSPERSCR) return false;
-  Widget[WIdx] = new WChLabel(_SelectNum,pGFX,_PosX,_PosY,_charSize,_Label,_WHandleUID);
+  if(WIdx>=MAXWIDGETSPERSCR) return BNONE;
+  Widget[WIdx] = new WChLabel(_SelectNum,pGFX,_PosX,_PosY,_maxLen,_Label,_WHandleUID);
   if(!pSelected&&_SelectNum) {pSelected = Widget[WIdx]; pSelected->Selected(true);}
   if(_SelectNum>LastSelectNum) LastSelectNum=_SelectNum;
-  Widget[WIdx]->Display(); WIdx++; return true;
+  Widget[WIdx]->Display(); return Widget[WIdx++]->maxLen;
 }
 
-bool TGTScreen::NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const __FlashStringHelper* _Rng, bool _ValExpires) {
+uint8_t TGTScreen::NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID, const FSTR _Rng, bool _ValExpires) {
   if(!ScreenCleared) ClearScreen();
-  if(WIdx>=MAXWIDGETSPERSCR) return false; if(_ValExpires) bHasValExpires = true;
+  if(WIdx>=MAXWIDGETSPERSCR) return BNONE; if(_ValExpires) bHasValExpires = true;
   Widget[WIdx] = new WNumVal(_SelectNum,pGFX,_PosX,_PosY,_VDataType,_WHandleUID,_Rng,_ValExpires);
   if(!pSelected&&_SelectNum) {pSelected = Widget[WIdx]; pSelected->Selected(true);}
   if(_SelectNum>LastSelectNum) LastSelectNum=_SelectNum;
-  Widget[WIdx]->Display(); WIdx++; return true;
+  Widget[WIdx]->Display(); return Widget[WIdx++]->maxLen;
 }
 
-bool TGTScreen::NewWCharVal(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, int _charSize,  bool _Settable, uint16_t _WHandleUID) {
+uint8_t TGTScreen::NewWCharVal(uint8_t _SelectNum,  uint8_t _PosX,  uint8_t _PosY, uint8_t _maxLen,  bool _Settable, uint16_t _WHandleUID) {
   if(!ScreenCleared) ClearScreen();
-  if(WIdx>=MAXWIDGETSPERSCR) return false;
-  Widget[WIdx] = new WCharVal(_SelectNum, pGFX,_PosX,_PosY,_charSize,_Settable,_WHandleUID);
+  if(WIdx>=MAXWIDGETSPERSCR) return BNONE;
+  Widget[WIdx] = new WCharVal(_SelectNum, pGFX,_PosX,_PosY,_maxLen,_Settable,_WHandleUID);
   if(!pSelected&&_SelectNum) {pSelected = Widget[WIdx]; pSelected->Selected(true);}
   if(_SelectNum>LastSelectNum) LastSelectNum=_SelectNum;
-  Widget[WIdx]->Display(); WIdx++; return true;
+  Widget[WIdx]->Display(); return Widget[WIdx++]->maxLen;
 }
 
-bool TGTScreen::NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListUID, bool _Settable, uint16_t _WHandleUID, bool _ValExpires) {
-  if(!ScreenCleared) ClearScreen(); uint8_t _EListIdx=BNONE; if(_EListUID==BNONE) return false;
+uint8_t TGTScreen::NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListUID, bool _Settable, uint16_t _WHandleUID, bool _ValExpires) {
+  if(!ScreenCleared) ClearScreen(); uint8_t _EListIdx=BNONE; if(_EListUID==BNONE) return BNONE;
   for(uint8_t Lidx=0; Lidx<EListIdx; Lidx++) { if(EListUID[Lidx]==_EListUID) {_EListIdx=Lidx;break;} }
-  if(_EListIdx==BNONE || _EListIdx>=MAXENUMLISTS) return false;
-  if (!EListChar[_EListIdx] && !EListF[_EListIdx]) return false;
-  if(WIdx>=MAXWIDGETSPERSCR) return false;
+  if(_EListIdx==BNONE || _EListIdx>=MAXENUMLISTS) return BNONE;
+  if (!EListChar[_EListIdx] && !EListF[_EListIdx]) return BNONE;
+  if(WIdx>=MAXWIDGETSPERSCR) return BNONE;
   if(_ValExpires) bHasValExpires = true;
   Widget[WIdx] = new WEnumVal(_SelectNum, pGFX,_PosX,_PosY,EListChar[_EListIdx],EListF[_EListIdx],_Settable,_WHandleUID,_ValExpires);
   if(!pSelected&&_SelectNum) {pSelected = Widget[WIdx]; pSelected->Selected(true);}
   if(_SelectNum>LastSelectNum) LastSelectNum=_SelectNum;
-  Widget[WIdx]->Display(); WIdx++; return true;
+  Widget[WIdx]->Display(); return Widget[WIdx++]->maxLen;
 }
 // Enums Lists ---------------------------------
 bool TGTScreen::NewEnumListChar(uint8_t _EListUID)  {
@@ -486,7 +525,7 @@ bool TGTScreen::NewEnumListF(uint8_t _EListUID) {
   EListIdx++;
   return true;
 }
-bool TGTScreen::AddEnum(uint8_t _EListUID, int _iVal, const __FlashStringHelper* _Label) {
+bool TGTScreen::AddEnum(uint8_t _EListUID, int _iVal, const FSTR _Label) {
   uint8_t _EListIdx=BNONE; if(_EListUID==BNONE) return false;
   for(uint8_t Lidx=0; Lidx<EListIdx; Lidx++) { if(EListUID[Lidx]==_EListUID) {_EListIdx=Lidx;break;} }
   if(_EListIdx==BNONE || _EListIdx>=MAXENUMLISTS) return false;
@@ -556,14 +595,14 @@ char* EnumListChar::Label(uint8_t _Idx) const {
 //-----------------------------------------------------------------------------
 EnumListF::EnumListF() { }
 EnumListF::~EnumListF() { DelEnums(); }
-bool EnumListF::AddEnum(int _iVal, const __FlashStringHelper* _Label) {
+bool EnumListF::AddEnum(int _iVal, const FSTR _Label) {
   if (!_Label) return false;
   size_t Len = strlen_P(reinterpret_cast<PGM_P>(_Label));
   if (Len > 255) return false;
   for (uint8_t i = 0; i < MAXENUMS; i++) {
     uint8_t Chunk = i / 10;
     uint8_t Idx = i % 10;
-    if (!FEnum[Chunk]) FEnum[Chunk] = new const __FlashStringHelper*[10]();
+    if (!FEnum[Chunk]) FEnum[Chunk] = new const FSTR[10]();
     if (!EnumVal[Chunk]) EnumVal[Chunk] = new int[10]();
     if (!FEnum[Chunk][Idx]) {
       FEnum[Chunk][Idx] = _Label;
@@ -586,7 +625,7 @@ int EnumListF::iVal(uint8_t _Idx) const {
   if (_Idx >= MAXENUMS || !Label(_Idx)) return BNONE;
   return EnumVal[_Idx / 10][_Idx % 10];
 }
-const __FlashStringHelper* EnumListF::Label(uint8_t _Idx) const {
+const FSTR EnumListF::Label(uint8_t _Idx) const {
   if (_Idx >= MAXENUMS || !FEnum[_Idx / 10]) return nullptr;
   return FEnum[_Idx / 10][_Idx % 10];
 }
@@ -611,7 +650,7 @@ int16_t WNumVal::ReadRngNum(PGM_P &Rng, uint8_t Base) {
   return Base == HEX ? (int16_t)(uint16_t)Val : Val * Sign;
 }
 
-uint8_t WNumVal::MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base) {
+uint8_t WNumVal::MaxDigitsInRng(const FSTR _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; uint8_t Digits = 0, MaxDigits = 0; char c;
 
   while ((c = pgm_read_byte(Rng++))) {
@@ -622,7 +661,7 @@ uint8_t WNumVal::MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base) {
   return MaxDigits + (VDataType==TSINT && Base==DEC ? 1 : 0);
 }
 
-int16_t WNumVal::NextValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base) {
+int16_t WNumVal::NextValInRng(int16_t currVal, const FSTR _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; int16_t Min, Max, LastMax = INT16_MIN;
 
   while (pgm_read_byte(Rng)) {
@@ -642,7 +681,7 @@ int16_t WNumVal::NextValInRng(int16_t currVal, const __FlashStringHelper* _Rng, 
   return LastMax;
 }
 
-int16_t WNumVal::PrevValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base) {
+int16_t WNumVal::PrevValInRng(int16_t currVal, const FSTR _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; int16_t Min, Max, LastMax = INT16_MIN;
 
   while (pgm_read_byte(Rng)) {
@@ -666,7 +705,7 @@ int16_t WNumVal::PrevValInRng(int16_t currVal, const __FlashStringHelper* _Rng, 
   return LastMax;
 }
 
-bool WNumVal::IsValidRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base) {
+bool WNumVal::IsValidRng(int16_t currVal, const FSTR _Rng, uint8_t Base) {
   PGM_P Rng = (PGM_P)_Rng; int16_t Min, Max;
   while (pgm_read_byte(Rng)) {
     Min = ReadRngNum(Rng, Base);

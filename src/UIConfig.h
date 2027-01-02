@@ -14,12 +14,20 @@ constexpr uint8_t NAVKEYLEFT        =0xB4;
 constexpr uint8_t NAVKEYSET         =0xB5;
 constexpr uint8_t NAVKEYGET         =0xB6;
 ///@}
-
-constexpr uint16_t WHNONE           =0xFFFF;
-constexpr uint16_t WHTITLE          =0xFFFA;
-constexpr uint16_t NSNONE           =0xFFFF;  // NScrIdx not assigned sentinel
 constexpr uint8_t NAVSETVAL         =0xEE;    // Special NAVKEY returned to set the EditMode values
 
+///@defgroup DVALSCALE Device Value Scaling (via DevAttr)
+///@{
+#define DSCALE1     0x00  ///< 0b0000 0000 Device Value No-Scaling
+#define DSCALE10    0x10  ///< 0b0001 0000 Device Value  by 10
+#define DSCALE100   0x20  ///< 0b0010 0000 Device value  by 100
+#define DSCALE1000  0x30  ///< 0b0011 0000 Device value  by 1000
+#define DSCALEMSK   0x30  ///< Mask DevAttr for Scaling bits
+///@}
+
+#define WHNONE           0xFFFF // Defines so UIParams can be Independant of UI includes
+#define NSNONE           0xFFFF // NScrIdx not assigned sentinel
+#define WHTITLE          0xFFFA // Special Widget Handle for the Screen Title Widget
 
 // Master Defines
 #define MAXWIDGETSPERSCR  30

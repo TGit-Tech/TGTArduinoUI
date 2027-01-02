@@ -12,6 +12,7 @@
 #define SINONE            0x8000 //-32,768
 #define INONE             0xFFFF
 #define BNONE             0xFF
+#define FSTR              __FlashStringHelper*
 
 #define TFT_ROWS        (TFT_HEIGHT / FONT_Y)
 #define TFT_ROW_Y(row)  (((row) + 1) * FONT_Y)  // Position by bottom-left so row 0; actually bottom row 1.
@@ -19,6 +20,12 @@
 #define CHARSPERROW     (TFT_WIDTH / FONT_X)
 
 // WNumVal DataTypes
+#define TSCALEMSK 0b00000110  // Bits 2-1
+#define TSCALE1   0b00000000  // Display/1    #
+#define TSCALE10  0b00000010  // Display/10   #.x
+#define TSCALE100 0b00000100  // Display/100  #.xx
+#define TSCALE1K  0b00000110  // Display/1000 #.xxx
+
 #define TTYPEMSK  0b00011000  // Bits 4–3
 #define TBYTE     0b00000000  // Byte             0bxxx0 0xxx
 #define TUINT     0b00001000  // Unsigned integer 0bxxx0 1xxx
@@ -61,6 +68,7 @@ public:
   TGTWidget(byte _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, bool _Settable, uint16_t _WHandleUID);
   virtual ~TGTWidget() = default;
 
+  uint8_t       maxLen = 0;
   uint8_t       SelectNum;
   uint16_t      WHandleUID = 0xFFFF;
 
@@ -87,18 +95,18 @@ protected:
 //--------------------------------------------------------------------------------------------------------------------------------
 class WFLabel : public TGTWidget {
 public:
-  WFLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID = WHNONE );
+  WFLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, const FSTR _Label, uint16_t _WHandleUID = WHNONE );
 
   void Display(bool _BlankVal=false) override;
   // WidgetNavigate() No Set Mode so Button just returns from TGTWidget
 
 private:
-  const __FlashStringHelper* Label;
+  const FSTR Label;
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 class WChLabel : public TGTWidget {
 public:
-  WChLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, int _charSize, const char* _Label, uint16_t _WHandleUID = WHNONE);
+  WChLabel(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _maxLen, const char* _Label, uint16_t _WHandleUID = WHNONE);
   ~WChLabel() override;
   
   void Display(bool _BlankVal=false) override; 
@@ -106,7 +114,6 @@ public:
   
 private:
   char* Label = nullptr;
-  int charSize;
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 // In EditMode GET button toggles character sets, Up/Down incr/decr character within the set
@@ -115,7 +122,7 @@ private:
 // Set 3	0x60–0x7A	` through z         e.g.  |`|a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|q|r|s|t|u|v|w|x|y|z|
 class WCharVal : public TGTWidget {
 public:
-  WCharVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
+  WCharVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _maxLen, bool _Settable = false, uint16_t _WHandleUID = WHNONE);
   bool    chValue(char* _Value) override;
   bool    chValue(const char* _Value) override;
   char*   chValue() override;
@@ -123,15 +130,12 @@ public:
   uint8_t WidgetNavigate(uint8_t _Button) override;
 protected:
   char* Valchar = nullptr;
-  int   charSize;
 };
 //--------------------------------------------------------------------------------------------------------------------------------
 class WNumVal : public TGTWidget {
 public:
   WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType,
-          uint16_t _WHandleUID=WHNONE, bool _ValExpires = false);
-  WNumVal(uint8_t _SelectNum, Adafruit_GFX* _GFX, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType,
-          uint16_t _WHandleUID, const __FlashStringHelper* _Rng, bool _ValExpires = false);
+          uint16_t _WHandleUID=WHNONE, const FSTR _Rng=nullptr, bool _ValExpires = false);
 
   int     Value()                         override;
   bool    Value(int _Value)               override;
@@ -141,18 +145,18 @@ public:
   void    Loop()                          override;
 
 private:
-  uint8_t                     VDataType, VBase, maxDigits=BNONE;
+  uint8_t                     VDataType, VBase, VDotPos;
   uint16_t                    uiValue = 0;
   int16_t                     iValueGotInEdit = SINONE;
   bool                        PerDigit = true;
-  const __FlashStringHelper*  Rng = nullptr;
+  const FSTR  Rng = nullptr;
   
   // Range Check Functions
   int16_t ReadRngNum(PGM_P &Rng, uint8_t Base);
-  int16_t NextValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
-  int16_t PrevValInRng(int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
-  bool    IsValidRng  (int16_t currVal, const __FlashStringHelper* _Rng, uint8_t Base);
-  uint8_t MaxDigitsInRng(const __FlashStringHelper* _Rng, uint8_t Base);
+  int16_t NextValInRng(int16_t currVal, const FSTR _Rng, uint8_t Base);
+  int16_t PrevValInRng(int16_t currVal, const FSTR _Rng, uint8_t Base);
+  bool    IsValidRng  (int16_t currVal, const FSTR _Rng, uint8_t Base);
+  uint8_t MaxDigitsInRng(const FSTR _Rng, uint8_t Base);
 };
 //-----------------------------------------------------------------------------------------------------------------------------------------
 class EnumListChar {
@@ -181,12 +185,12 @@ public:
   EnumListF& operator=(const EnumListF&) = delete;
   
   uint8_t MaxChars = 0;
-  bool AddEnum(int _iVal, const __FlashStringHelper* _Label);
+  bool AddEnum(int _iVal, const FSTR _Label);
   bool DelEnums();
   int iVal(uint8_t _Idx) const;
-  const __FlashStringHelper* Label(uint8_t _Idx) const;
+  const FSTR Label(uint8_t _Idx) const;
 private:
-  const __FlashStringHelper** FEnum[(MAXENUMS + 9) / 10] = {};
+  const FSTR* FEnum[(MAXENUMS + 9) / 10] = {};
   int* EnumVal[(MAXENUMS + 9) / 10] = {};
 };
 //--------------------------------------------------------------------------------------------------------------------------------
@@ -230,15 +234,15 @@ virtual void  gettingValue(uint16_t _WHandleUID = INONE);
 virtual uint8_t Navigate(uint8_t _Button) { return _Button; } // Screen Specific
 uint8_t         OnScreenNavigate(uint8_t _Button);
 
-bool NewWFLabel (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, const __FlashStringHelper* _Label, uint16_t _WHandleUID = WHNONE);
-bool NewWChLabel(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, int _charSize, char* _Label, uint16_t _WHandleUID = WHNONE); 
-bool NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID=WHNONE, const __FlashStringHelper* _Rng = nullptr, bool _ValExpires = false);
-bool NewWCharVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, int _charSize, bool _Settable = false, uint16_t _WHandleUID = WHNONE);    
+uint8_t NewWFLabel (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY,                     const FSTR _Label,      uint16_t _WHandleUID=WHNONE);
+uint8_t NewWChLabel(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _maxLen,    char* _Label,           uint16_t _WHandleUID=WHNONE); 
+uint8_t NewWNumVal (uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _VDataType, uint16_t _WHandleUID=WHNONE, const FSTR _Rng = nullptr, bool _ValExpires = false);
+uint8_t NewWCharVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _maxLen,    bool _Settable = false, uint16_t _WHandleUID=WHNONE);
+uint8_t NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListUID,  bool _Settable = false, uint16_t _WHandleUID=WHNONE, bool _ValExpires = false);
 
-bool NewWEnumVal(uint8_t _SelectNum, uint8_t _PosX, uint8_t _PosY, uint8_t _EListUID, bool _Settable = false, uint16_t _WHandleUID = WHNONE, bool _ValExpires = false);
 bool NewEnumListChar(uint8_t _EListUID);
 bool NewEnumListF(uint8_t _EListUID);
-bool AddEnum  (uint8_t _EListUID, int _iVal, const __FlashStringHelper* _Label);  ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
+bool AddEnum  (uint8_t _EListUID, int _iVal, const FSTR _Label);  ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
 bool AddEnum  (uint8_t _EListUID, int _iVal, const char* _Label);                 ///< returns false if not correct datatype, NewEnumListF or NewEnumListChar
 bool DelEnums (uint8_t _EListUID);
 
